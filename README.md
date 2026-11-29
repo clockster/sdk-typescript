@@ -50,6 +50,26 @@ const timesheets = await clockster.timesheets.list({
 Two envelopes: the client returns `{ data, error }` and the API answers `{ data }`, so rows are
 `response.data.data`.
 
+## Regions
+
+Clockster runs in two regions, each with its own web application and API host:
+
+| Region | Web application | API host |
+|---|---|---|
+| Global | `app.clockster.com` | `https://api.clockster.com`, the default |
+| UZ | `uz.clockster.com` | `https://api.uz.clockster.com` |
+
+A company lives in one region and works in that region's web application. A token works only in its
+company's region; sent to the other one, it answers 401 `unauthenticated`. For a company in UZ, set
+the host:
+
+```ts
+const clockster = new Clockster({
+  token: process.env.CLOCKSTER_TOKEN,
+  baseUrl: 'https://api.uz.clockster.com',
+});
+```
+
 ## Options
 
 ```ts
