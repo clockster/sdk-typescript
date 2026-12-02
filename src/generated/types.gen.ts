@@ -293,7 +293,7 @@ export type GetCompanyV3AttendanceResponses = {
             address: null | string;
             comment: null | string;
             user?: EmployeeShort;
-            location?: {
+            location?: null | {
                 id: number;
                 external_id: null | string;
                 code: null | string;
@@ -1396,6 +1396,7 @@ export type GetCompanyV3DocumentsResponses = {
                 state: string;
                 completed_at: null | string;
             };
+            revoked_at: null | string;
             created_at: string;
             updated_at: string;
             attachments?: Array<{
@@ -1640,6 +1641,7 @@ export type GetCompanyV3DocumentsByIdResponses = {
                 state: string;
                 completed_at: null | string;
             };
+            revoked_at: null | string;
             created_at: string;
             updated_at: string;
             attachments?: Array<{
@@ -2386,6 +2388,140 @@ export type DeleteCompanyV3PayrollSingleAdjustmentsByIdResponses = {
 
 export type DeleteCompanyV3PayrollSingleAdjustmentsByIdResponse = DeleteCompanyV3PayrollSingleAdjustmentsByIdResponses[keyof DeleteCompanyV3PayrollSingleAdjustmentsByIdResponses];
 
+export type GetCompanyV3PermissionTemplatesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * How many rows one page holds. Defaults to 50.
+         */
+        per_page?: number;
+        /**
+         * The `meta.next_cursor` of the previous page. Omit it for the first. A cursor is bound to the filters it was issued under — change them and start again.
+         */
+        cursor?: string | null;
+        /**
+         * Free text over the names the section lists.
+         */
+        search?: string | null;
+        /**
+         * Only rows changed at or after this instant (ISO 8601). The cheap way to sync: ask for what moved, not for everything.
+         */
+        updated_since?: string | null;
+        /**
+         * Relations to load, comma-separated. Anything not named is absent from the answer rather than null.
+         */
+        include?: Array<string> | null;
+        /**
+         * Only the templates that give this role.
+         */
+        role?: 'admin' | 'employee';
+    };
+    url: '/company/v3/permission-templates';
+};
+
+export type GetCompanyV3PermissionTemplatesErrors = {
+    /**
+     * No token, or one this surface does not accept — code `unauthenticated`
+     */
+    401: Refusal;
+    /**
+     * A token without the company ability — code `forbidden`; a key without the scope the operation needs — code `insufficient_scope`
+     */
+    403: Refusal;
+    /**
+     * No such row in the calling company — code `not_found`
+     */
+    404: Refusal;
+    /**
+     * Refused; `error.code` says why and `error.errors` names the fields
+     */
+    422: ValidationRefusal;
+    /**
+     * Rate limited; `Retry-After` says when — code `rate_limited`
+     */
+    429: Refusal;
+};
+
+export type GetCompanyV3PermissionTemplatesError = GetCompanyV3PermissionTemplatesErrors[keyof GetCompanyV3PermissionTemplatesErrors];
+
+export type GetCompanyV3PermissionTemplatesResponses = {
+    /**
+     * Success
+     */
+    200: {
+        data: Array<{
+            id: number;
+            title: string;
+            description: null | string;
+            role: null | string;
+            is_default: boolean;
+            created_at: string;
+            updated_at: string;
+        }>;
+        links: PageLinks;
+        meta: PageMeta;
+    };
+};
+
+export type GetCompanyV3PermissionTemplatesResponse = GetCompanyV3PermissionTemplatesResponses[keyof GetCompanyV3PermissionTemplatesResponses];
+
+export type GetCompanyV3PermissionTemplatesByIdData = {
+    body?: never;
+    path: {
+        /**
+         * The id of the row, as this API issued it.
+         */
+        id: number;
+    };
+    query?: never;
+    url: '/company/v3/permission-templates/{id}';
+};
+
+export type GetCompanyV3PermissionTemplatesByIdErrors = {
+    /**
+     * No token, or one this surface does not accept — code `unauthenticated`
+     */
+    401: Refusal;
+    /**
+     * A token without the company ability — code `forbidden`; a key without the scope the operation needs — code `insufficient_scope`
+     */
+    403: Refusal;
+    /**
+     * No such row in the calling company — code `not_found`
+     */
+    404: Refusal;
+    /**
+     * Refused; `error.code` says why and `error.errors` names the fields
+     */
+    422: ValidationRefusal;
+    /**
+     * Rate limited; `Retry-After` says when — code `rate_limited`
+     */
+    429: Refusal;
+};
+
+export type GetCompanyV3PermissionTemplatesByIdError = GetCompanyV3PermissionTemplatesByIdErrors[keyof GetCompanyV3PermissionTemplatesByIdErrors];
+
+export type GetCompanyV3PermissionTemplatesByIdResponses = {
+    /**
+     * Success
+     */
+    200: {
+        data: {
+            id: number;
+            title: string;
+            description: null | string;
+            role: null | string;
+            is_default: boolean;
+            created_at: string;
+            updated_at: string;
+        };
+    };
+};
+
+export type GetCompanyV3PermissionTemplatesByIdResponse = GetCompanyV3PermissionTemplatesByIdResponses[keyof GetCompanyV3PermissionTemplatesByIdResponses];
+
 export type GetCompanyV3PositionsData = {
     body?: never;
     path?: never;
@@ -2938,8 +3074,8 @@ export type GetCompanyV3TasksResponses = {
             status: string;
             active: boolean;
             priority: number;
-            user_id: number;
-            author_id: number;
+            user_id: number | null;
+            author_id: number | null;
             category_id: number | null;
             location_id: number | null;
             department_id: number | null;
@@ -2962,8 +3098,22 @@ export type GetCompanyV3TasksResponses = {
                 is_completed: boolean;
             }>;
             managers?: Array<EmployeeShort>;
-            user?: EmployeeShort;
-            author?: EmployeeShort;
+            user?: null | {
+                id: number;
+                external_id: null | string;
+                code: null | string;
+                first_name: string;
+                middle_name: null | string;
+                last_name: string;
+            };
+            author?: null | {
+                id: number;
+                external_id: null | string;
+                code: null | string;
+                first_name: string;
+                middle_name: null | string;
+                last_name: string;
+            };
         }>;
         meta: {
             per_page: number;
@@ -3156,8 +3306,8 @@ export type GetCompanyV3TasksByIdResponses = {
             status: string;
             active: boolean;
             priority: number;
-            user_id: number;
-            author_id: number;
+            user_id: number | null;
+            author_id: number | null;
             category_id: number | null;
             location_id: number | null;
             department_id: number | null;
@@ -3180,8 +3330,22 @@ export type GetCompanyV3TasksByIdResponses = {
                 is_completed: boolean;
             }>;
             managers?: Array<EmployeeShort>;
-            user?: EmployeeShort;
-            author?: EmployeeShort;
+            user?: null | {
+                id: number;
+                external_id: null | string;
+                code: null | string;
+                first_name: string;
+                middle_name: null | string;
+                last_name: string;
+            };
+            author?: null | {
+                id: number;
+                external_id: null | string;
+                code: null | string;
+                first_name: string;
+                middle_name: null | string;
+                last_name: string;
+            };
         };
     };
 };
@@ -3682,8 +3846,8 @@ export type GetCompanyV3UserRequestsResponses = {
             type: string;
             subtype: null | string;
             status: string;
-            user_id: number;
-            author_id: number;
+            user_id: number | null;
+            author_id: number | null;
             period: {
                 date_start: null | string;
                 date_end: null | string;
@@ -3693,8 +3857,22 @@ export type GetCompanyV3UserRequestsResponses = {
             currency: null | string;
             created_at: string;
             updated_at: string;
-            user?: EmployeeShort;
-            author?: EmployeeShort;
+            user?: null | {
+                id: number;
+                external_id: null | string;
+                code: null | string;
+                first_name: string;
+                middle_name: null | string;
+                last_name: string;
+            };
+            author?: null | {
+                id: number;
+                external_id: null | string;
+                code: null | string;
+                first_name: string;
+                middle_name: null | string;
+                last_name: string;
+            };
             content?: {
                 type: string;
                 clockins?: Array<{
@@ -3759,8 +3937,8 @@ export type GetCompanyV3UserRequestsByIdResponses = {
             type: string;
             subtype: null | string;
             status: string;
-            user_id: number;
-            author_id: number;
+            user_id: number | null;
+            author_id: number | null;
             period: {
                 date_start: string;
                 date_end: string;
@@ -3842,7 +4020,7 @@ export type GetCompanyV3UsersData = {
         /**
          * Relations to load, comma-separated. Anything not named is absent from the answer rather than null.
          */
-        include?: Array<'location' | 'locations' | 'department' | 'position' | 'user_filters' | 'dismissal' | 'meta'> | null;
+        include?: Array<'location' | 'locations' | 'department' | 'position' | 'user_filters' | 'dismissal' | 'meta' | 'permission_template' | 'managed_locations' | 'managed_departments' | 'managed_user_filters'> | null;
     };
     url: '/company/v3/users';
 };
@@ -3902,59 +4080,11 @@ export type GetCompanyV3UsersResponses = {
             created_at: string;
             updated_at: string;
             dismissed_at: null | string;
-            dismissal?: {
+            dismissal?: null | {
                 id: number;
                 title: string;
             };
-            location?: {
-                id: number;
-                external_id: null | string;
-                code: null | string;
-                title: string;
-                description: null | string;
-                latitude: null | number;
-                longitude: null | number;
-                radius: number;
-                created_at: string;
-                updated_at: string;
-            };
-            locations?: Array<{
-                id: number;
-                external_id: null | string;
-                code: null | string;
-                title: string;
-                description: null | string;
-                latitude: null | number;
-                longitude: null | number;
-                radius: number;
-                created_at: string;
-                updated_at: string;
-            }>;
-            department?: {
-                id: number;
-                external_id: null | string;
-                title: string;
-                description: null | string;
-                created_at: string;
-                updated_at: string;
-            };
-            position?: {
-                id: number;
-                external_id: null | string;
-                title: string;
-                description: null | string;
-                created_at: string;
-                updated_at: string;
-            };
-            user_filters?: Array<{
-                id: number;
-                external_id: null | string;
-                title: string;
-                description: null | string;
-                created_at: string;
-                updated_at: string;
-            }>;
-            meta?: {
+            meta?: null | {
                 birth_place: string;
                 marital_status: string;
                 religion: null | string;
@@ -3991,6 +4121,91 @@ export type GetCompanyV3UsersResponses = {
                 gov_savings_id: null | string;
                 gov_savings_acc: null | string;
             };
+            location?: null | {
+                id: number;
+                external_id: null | string;
+                code: null | string;
+                title: string;
+                description: null | string;
+                latitude: null | number;
+                longitude: null | number;
+                radius: number;
+                created_at: string;
+                updated_at: string;
+            };
+            locations?: Array<{
+                id: number;
+                external_id: null | string;
+                code: null | string;
+                title: string;
+                description: null | string;
+                latitude: null | number;
+                longitude: null | number;
+                radius: number;
+                created_at: string;
+                updated_at: string;
+            }>;
+            department?: null | {
+                id: number;
+                external_id: null | string;
+                title: string;
+                description: null | string;
+                created_at: string;
+                updated_at: string;
+            };
+            position?: null | {
+                id: number;
+                external_id: null | string;
+                title: string;
+                description: null | string;
+                created_at: string;
+                updated_at: string;
+            };
+            user_filters?: Array<{
+                id: number;
+                external_id: null | string;
+                title: string;
+                description: null | string;
+                created_at: string;
+                updated_at: string;
+            }>;
+            permission_template?: null | {
+                id: number;
+                title: string;
+                description: null | string;
+                role: null | string;
+                is_default: boolean;
+                created_at: string;
+                updated_at: string;
+            };
+            managed_locations?: Array<{
+                id: number;
+                external_id: null | string;
+                code: null | string;
+                title: string;
+                description: null | string;
+                latitude: null | number;
+                longitude: null | number;
+                radius: number;
+                created_at: string;
+                updated_at: string;
+            }>;
+            managed_departments?: Array<{
+                id: number;
+                external_id: null | string;
+                title: string;
+                description: null | string;
+                created_at: string;
+                updated_at: string;
+            }>;
+            managed_user_filters?: Array<{
+                id: number;
+                external_id: null | string;
+                title: string;
+                description: null | string;
+                created_at: string;
+                updated_at: string;
+            }>;
         }>;
         links: PageLinks;
         meta: PageMeta;
@@ -4063,13 +4278,17 @@ export type PostCompanyV3UsersUpsertData = {
          */
         users: Array<{
             /**
-             * Your own key for this row. Send it on every write and the next one updates rather than duplicates.
+             * Who to update, by the id this API issued. Names somebody already here and never creates.
+             */
+            id?: number | null;
+            /**
+             * Your own key for the person. Without `id`, whoever holds it is updated, or someone new created under it; beside `id`, it is given to that person, and null takes theirs off.
              */
             external_id?: string | null;
             /**
-             * Given name. The one field every person must have.
+             * Given name. Required on an item that may create someone: every item without `id`.
              */
-            first_name: string;
+            first_name?: string;
             /**
              * Middle name, where the place they live uses one.
              */
@@ -4095,9 +4314,9 @@ export type PostCompanyV3UsersUpsertData = {
              */
             extra_phone?: string | null;
             /**
-             * Whether the person administers the company or is an employee in it.
+             * Whether the person administers the company or is an employee in it; someone new is an employee unless this says otherwise. A role other than the one held, or a new admin, needs `access:write`, and resets their abilities to the role's own, taking any permission template off.
              */
-            role: 'admin' | 'employee';
+            role?: 'admin' | 'employee';
             /**
              * Their gender, as the personnel file records it.
              */
@@ -4143,9 +4362,9 @@ export type PostCompanyV3UsersUpsertData = {
              */
             responsibility?: string | null;
             /**
-             * The location they are filed under, by id. Required — everybody belongs somewhere.
+             * The location they are filed under, by id. Required on an item that may create someone — everybody belongs somewhere.
              */
-            location_id: number;
+            location_id?: number;
             /**
              * Every other location they may work at, by id, beside the one they are filed under.
              */
@@ -4162,6 +4381,22 @@ export type PostCompanyV3UsersUpsertData = {
              * The groupings they belong to, by id.
              */
             user_filters?: Array<number> | null;
+            /**
+             * The permission template to give them, by id from `GET /permission-templates`. It sets their role too, so a `role` beside it must match. Null takes their template off, leaving the role's own abilities. Needs `access:write`.
+             */
+            permission_template_id?: number | null;
+            /**
+             * The locations they manage, by id, replacing those they do; null or an empty list clears them. Their own location is always among them. Admins only; needs `access:write`.
+             */
+            managed_locations?: Array<number> | null;
+            /**
+             * The departments they manage, by id, replacing those they do; null or an empty list clears them. Admins only; needs `access:write`.
+             */
+            managed_departments?: Array<number> | null;
+            /**
+             * The groupings whose members they manage, by id, replacing those they do; null or an empty list clears them. Admins only; needs `access:write`.
+             */
+            managed_user_filters?: Array<number> | null;
         }>;
     };
     path?: never;
@@ -4217,7 +4452,7 @@ export type GetCompanyV3UsersByIdData = {
         /**
          * Relations to load, comma-separated. Anything not named is absent from the answer rather than null.
          */
-        include?: Array<'location' | 'locations' | 'department' | 'position' | 'user_filters' | 'dismissal' | 'meta'> | null;
+        include?: Array<'location' | 'locations' | 'department' | 'position' | 'user_filters' | 'dismissal' | 'meta' | 'permission_template' | 'managed_locations' | 'managed_departments' | 'managed_user_filters'> | null;
     };
     url: '/company/v3/users/{id}';
 };
@@ -4277,7 +4512,7 @@ export type GetCompanyV3UsersByIdResponses = {
             created_at: string;
             updated_at: string;
             dismissed_at: null | string;
-            location?: {
+            location?: null | {
                 id: number;
                 external_id: null | string;
                 code: null | string;
@@ -4301,7 +4536,7 @@ export type GetCompanyV3UsersByIdResponses = {
                 created_at: string;
                 updated_at: string;
             }>;
-            department?: {
+            department?: null | {
                 id: number;
                 external_id: null | string;
                 title: string;
@@ -4309,7 +4544,7 @@ export type GetCompanyV3UsersByIdResponses = {
                 created_at: string;
                 updated_at: string;
             };
-            position?: {
+            position?: null | {
                 id: number;
                 external_id: null | string;
                 title: string;
@@ -4325,11 +4560,11 @@ export type GetCompanyV3UsersByIdResponses = {
                 created_at: string;
                 updated_at: string;
             }>;
-            dismissal?: {
+            dismissal?: null | {
                 id: number;
                 title: string;
             };
-            meta?: {
+            meta?: null | {
                 birth_place: string;
                 marital_status: string;
                 religion: null | string;
@@ -4366,6 +4601,43 @@ export type GetCompanyV3UsersByIdResponses = {
                 gov_savings_id: null | string;
                 gov_savings_acc: null | string;
             };
+            permission_template?: null | {
+                id: number;
+                title: string;
+                description: null | string;
+                role: null | string;
+                is_default: boolean;
+                created_at: string;
+                updated_at: string;
+            };
+            managed_locations?: Array<{
+                id: number;
+                external_id: null | string;
+                code: null | string;
+                title: string;
+                description: null | string;
+                latitude: null | number;
+                longitude: null | number;
+                radius: number;
+                created_at: string;
+                updated_at: string;
+            }>;
+            managed_departments?: Array<{
+                id: number;
+                external_id: null | string;
+                title: string;
+                description: null | string;
+                created_at: string;
+                updated_at: string;
+            }>;
+            managed_user_filters?: Array<{
+                id: number;
+                external_id: null | string;
+                title: string;
+                description: null | string;
+                created_at: string;
+                updated_at: string;
+            }>;
         };
     };
 };
@@ -4467,7 +4739,7 @@ export type PostCompanyV3WebhooksData = {
         /**
          * Which events this endpoint receives. At least one, and no repeats.
          */
-        events: Array<'user.created' | 'user.updated' | 'user.deleted' | 'user.restored' | 'user.purged' | 'location.created' | 'location.updated' | 'location.deleted' | 'department.created' | 'department.updated' | 'department.deleted' | 'position.created' | 'position.updated' | 'position.deleted' | 'task.created' | 'task.completed' | 'task.approved' | 'task.rejected' | 'task.reopened' | 'task.deleted'>;
+        events: Array<'user.created' | 'user.updated' | 'user.deleted' | 'user.restored' | 'user.purged' | 'location.created' | 'location.updated' | 'location.deleted' | 'department.created' | 'department.updated' | 'department.deleted' | 'position.created' | 'position.updated' | 'position.deleted' | 'task.created' | 'task.completed' | 'task.approved' | 'task.rejected' | 'task.reopened' | 'task.deleted' | 'checklist.created' | 'checklist.completed' | 'checklist.approved' | 'checklist.rejected' | 'checklist.deleted' | 'document.signed' | 'document.rejected' | 'document.revoked' | 'document.annulled' | 'payslip.approved' | 'payslip.deleted'>;
         /**
          * Send deliveries with HTTP basic authentication. Not alongside `auth_token`.
          */
@@ -4576,7 +4848,7 @@ export type GetCompanyV3WebhooksDeliveriesData = {
         /**
          * Only deliveries of these events.
          */
-        events?: Array<'user.created' | 'user.updated' | 'user.deleted' | 'user.restored' | 'user.purged' | 'location.created' | 'location.updated' | 'location.deleted' | 'department.created' | 'department.updated' | 'department.deleted' | 'position.created' | 'position.updated' | 'position.deleted' | 'task.created' | 'task.completed' | 'task.approved' | 'task.rejected' | 'task.reopened' | 'task.deleted'> | null;
+        events?: Array<'user.created' | 'user.updated' | 'user.deleted' | 'user.restored' | 'user.purged' | 'location.created' | 'location.updated' | 'location.deleted' | 'department.created' | 'department.updated' | 'department.deleted' | 'position.created' | 'position.updated' | 'position.deleted' | 'task.created' | 'task.completed' | 'task.approved' | 'task.rejected' | 'task.reopened' | 'task.deleted' | 'checklist.created' | 'checklist.completed' | 'checklist.approved' | 'checklist.rejected' | 'checklist.deleted' | 'document.signed' | 'document.rejected' | 'document.revoked' | 'document.annulled' | 'payslip.approved' | 'payslip.deleted'> | null;
         /**
          * Only deliveries that were accepted (`true`) or that were not (`false`).
          */
@@ -4941,7 +5213,7 @@ export type PutCompanyV3WebhooksByIdData = {
         /**
          * Which events this endpoint receives. At least one, and no repeats.
          */
-        events: Array<'user.created' | 'user.updated' | 'user.deleted' | 'user.restored' | 'user.purged' | 'location.created' | 'location.updated' | 'location.deleted' | 'department.created' | 'department.updated' | 'department.deleted' | 'position.created' | 'position.updated' | 'position.deleted' | 'task.created' | 'task.completed' | 'task.approved' | 'task.rejected' | 'task.reopened' | 'task.deleted'>;
+        events: Array<'user.created' | 'user.updated' | 'user.deleted' | 'user.restored' | 'user.purged' | 'location.created' | 'location.updated' | 'location.deleted' | 'department.created' | 'department.updated' | 'department.deleted' | 'position.created' | 'position.updated' | 'position.deleted' | 'task.created' | 'task.completed' | 'task.approved' | 'task.rejected' | 'task.reopened' | 'task.deleted' | 'checklist.created' | 'checklist.completed' | 'checklist.approved' | 'checklist.rejected' | 'checklist.deleted' | 'document.signed' | 'document.rejected' | 'document.revoked' | 'document.annulled' | 'payslip.approved' | 'payslip.deleted'>;
         /**
          * Send deliveries with HTTP basic authentication. Not alongside `auth_token`.
          */
