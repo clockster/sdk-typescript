@@ -1,5 +1,61 @@
 # Changelog
 
+## 0.15.0
+
+### May break your build (types only)
+
+- `user_id` and `author_id` on tasks and requests are `number | null`. A task's or request's
+  `user` and `author`, a user's `department`, `position`, `location`, `dismissal` and `meta`, and an
+  attendance row's `location` may be `null` as well as absent. The values are what the API already
+  sent; code that hands them on as present no longer compiles.
+
+### Changed in the API
+
+Reaches you whether or not you update this package.
+
+- `POST /users/upsert` names a person by `id`, the one this API issued, or by `external_id`; an
+  item naming neither always creates. Send both to give your key to somebody added in the web
+  application. `first_name` and `location_id` are the minimum only on an item that may create, and
+  `role` may be left out: a new person is an `employee`. A dismissed person's `id` is refused with
+  `422`.
+- The same call sets what a person may do: `permission_template_id`, and `managed_locations`,
+  `managed_departments` and `managed_user_filters` for an admin. A template sets the role, and a
+  managed list replaces what the person holds. An item changing any of them needs `access:write`
+  beside `users:write` (`full` covers both); resending the role a person already holds needs
+  nothing more.
+- A demoted admin loses their managed scope, and a request still waiting on them to approve skips
+  their turn. It is cancelled only when they were the last approver left to decide.
+- `GET /users` and `GET /users/{id}` answer `permission_template`, `managed_locations`,
+  `managed_departments` and `managed_user_filters` when `include` names them, with `access:read`.
+- Webhooks announce checklists, documents and payslips: `checklist.created`, `checklist.completed`,
+  `checklist.approved`, `checklist.rejected`, `checklist.deleted`, `document.signed`,
+  `document.rejected`, `document.revoked`, `document.annulled`, `payslip.approved` and
+  `payslip.deleted`. Subscribe to them in `events` of `POST /webhooks` and `PUT /webhooks/{id}`;
+  `GET /webhooks/events` lists them, and the `events` filter of `GET /webhooks/deliveries` takes
+  them, now up to 31. Each needs its section's read scope: `checklists:read`, `documents:read` or
+  `payroll:read`.
+- Documents answer `revoked_at`: when one stopped counting — withdrawn before everyone signed,
+  closed with the request it was issued for, replaced by a re-issued order, or annulled after it
+  was signed. `signature` keeps describing the signing, so check `revoked_at` before relying on a
+  signed one.
+- `include=author` on `GET /user-requests` answers whoever filed the request, as `author_id` names;
+  before, it answered the request's user. `include=user` there answers `external_id`, `code` and
+  `middle_name` as held, where it answered `null`.
+- The document now says `null` where the API already answered it: a user's `department`,
+  `position`, `location`, `dismissal` and `meta`, an attendance row's `location`, a task's `user`,
+  `author`, `user_id` and `author_id` once that person is dismissed or deleted, and a request's once
+  deleted.
+
+### New
+
+- `clockster.permissionTemplates`: `list` and `get` over `/permission-templates` — the company's
+  permission templates, each with the `role` it sets; `is_default` marks the one a new employee
+  gets. They need `access:read`.
+- `users.upsert` takes `id`, `permission_template_id`, `managed_locations`, `managed_departments`
+  and `managed_user_filters`; `first_name`, `role` and `location_id` are optional.
+- `users.list` and `users.get` take the four new `include` values, and type what they answer.
+- A document's `revoked_at`.
+
 ## 0.14.0
 
 ### May break your build (types only)
