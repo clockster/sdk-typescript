@@ -581,6 +581,42 @@
           "last_name"
         ]
       },
+      "EmployeeIdentity": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "external_id": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "code": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "first_name": {
+            "type": "string"
+          },
+          "middle_name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "last_name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "external_id"
+        ]
+      },
       "UpsertOutcome": {
         "type": "object",
         "properties": {
@@ -2609,13 +2645,19 @@
             "type": "integer"
           },
           "title": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "url": {
             "type": "string"
           },
           "contact_email": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "secret": {
             "type": "string"
@@ -2716,7 +2758,10 @@
             "type": "integer"
           },
           "webhook_id": {
-            "type": "integer"
+            "type": [
+              "integer",
+              "null"
+            ]
           },
           "event": {
             "type": "string"
@@ -2728,7 +2773,10 @@
             "type": "integer"
           },
           "response_status": {
-            "type": "integer"
+            "type": [
+              "integer",
+              "null"
+            ]
           },
           "failure_reason": {
             "type": [
@@ -11878,40 +11926,7 @@
                             "type": "string"
                           },
                           "user": {
-                            "type": "object",
-                            "properties": {
-                              "id": {
-                                "type": "integer"
-                              },
-                              "external_id": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ]
-                              },
-                              "code": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ]
-                              },
-                              "first_name": {
-                                "type": "string"
-                              },
-                              "middle_name": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ]
-                              },
-                              "last_name": {
-                                "type": "string"
-                              }
-                            },
-                            "required": [
-                              "id",
-                              "external_id"
-                            ]
+                            "$ref": "#/components/schemas/EmployeeIdentity"
                           },
                           "planned": {
                             "type": [

@@ -196,6 +196,15 @@ export type EmployeeShort = {
     last_name: string;
 };
 
+export type EmployeeIdentity = {
+    id: number;
+    external_id: null | string;
+    code?: null | string;
+    first_name?: string;
+    middle_name?: null | string;
+    last_name?: string;
+};
+
 export type UpsertOutcome = {
     external_id: null | string;
     id: number;
@@ -598,9 +607,9 @@ export type PayslipLine = {
 
 export type WebhookEndpoint = {
     id: number;
-    title: string;
+    title: null | string;
     url: string;
-    contact_email: string;
+    contact_email: null | string;
     secret: string;
     events: Array<string>;
     auth: {
@@ -622,11 +631,11 @@ export type WebhookHealth = {
 
 export type WebhookDelivery = {
     id: number;
-    webhook_id: number;
+    webhook_id: number | null;
     event: string;
     state: string;
     attempts: number;
-    response_status: number;
+    response_status: number | null;
     failure_reason: null | string;
     occurred_at: string;
     next_attempt_at: null | string;
@@ -3240,14 +3249,7 @@ export type GetCompanyV3TimesheetsResponses = {
     200: {
         data: Array<{
             date: string;
-            user: {
-                id: number;
-                external_id: null | string;
-                code?: null | string;
-                first_name?: string;
-                middle_name?: null | string;
-                last_name?: string;
-            };
+            user: EmployeeIdentity;
             planned: null | {
                 schedule_id: number;
                 type: string;
