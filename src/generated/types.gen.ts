@@ -181,7 +181,7 @@ export type PageLinks = {
 };
 
 export type PageMeta = {
-    path: string;
+    path?: string;
     per_page: number;
     next_cursor: null | string;
     prev_cursor: null | string;
@@ -205,6 +205,464 @@ export type UpsertOutcome = {
 export type DeleteOutcome = {
     id: number;
     result: string;
+};
+
+export type Employee = {
+    id: number;
+    external_id: null | string;
+    code: null | string;
+    first_name: string;
+    middle_name: null | string;
+    last_name: string;
+    email: string;
+    phone: null | string;
+    extra_phone: null | string;
+    role: null | string;
+    gender: string;
+    national_id: string;
+    tax_id: null | string;
+    insurance_id: null | string;
+    employment: string;
+    locale: string;
+    timezone: string;
+    date_birth: string;
+    date_hire: string;
+    date_leave: null | string;
+    photo: null | string;
+    created_at: string;
+    updated_at: string;
+    dismissed_at: null | string;
+    location?: Location | null;
+    locations?: Array<Location>;
+    department?: Department | null;
+    position?: Position | null;
+    user_filters?: Array<UserFilter>;
+    dismissal?: null | {
+        id: number;
+        title: string;
+    };
+    meta?: EmployeeMeta | null;
+    permission_template?: PermissionTemplate | null;
+    managed_locations?: Array<Location>;
+    managed_departments?: Array<Department>;
+    managed_user_filters?: Array<UserFilter>;
+};
+
+export type EmployeeMeta = {
+    birth_place: string;
+    marital_status: string;
+    religion: null | string;
+    blood_type: null | string;
+    children: number | null;
+    contact_name: null | string;
+    relationship: null | string;
+    phone: null | string;
+    domicile_address: null | string;
+    domicile_city: null | string;
+    domicile_province: null | string;
+    domicile_district: null | string;
+    domicile_postal_code: null | string;
+    document_address: null | string;
+    document_city: null | string;
+    document_province: null | string;
+    document_district: null | string;
+    document_postal_code: null | string;
+    education_level: null | string;
+    education_institution: null | string;
+    education_major: null | string;
+    graduation_year: number | null;
+    education_gpa: null | number;
+    full_name: null | string;
+    alias_name: null | string;
+    local_name: null | string;
+    nationality: null | string;
+    marriage_date: null | string;
+    retire_age: number | null;
+    retire_date: null | string;
+    ethnic_origin: null | string;
+    contract_number: null | string;
+    health_insurance_id: null | string;
+    gov_savings_id: null | string;
+    gov_savings_acc: null | string;
+};
+
+export type Location = {
+    id: number;
+    external_id: null | string;
+    code: null | string;
+    title: string;
+    description: null | string;
+    latitude: null | number;
+    longitude: null | number;
+    radius: number;
+    created_at: string;
+    updated_at: string;
+    managers?: Array<EmployeeShort>;
+};
+
+export type Department = {
+    id: number;
+    external_id: null | string;
+    title: string;
+    description: null | string;
+    created_at: string;
+    updated_at: string;
+    managers?: Array<EmployeeShort>;
+};
+
+export type Position = {
+    id: number;
+    external_id: null | string;
+    title: string;
+    description: null | string;
+    created_at: string;
+    updated_at: string;
+};
+
+export type UserFilter = {
+    id: number;
+    external_id: null | string;
+    title: string;
+    description: null | string;
+    created_at: string;
+    updated_at: string;
+    managers?: Array<EmployeeShort>;
+};
+
+export type PermissionTemplate = {
+    id: number;
+    title: string;
+    description: null | string;
+    role: null | string;
+    is_default: boolean;
+    created_at: string;
+    updated_at: string;
+};
+
+export type Attachment = {
+    id: number;
+    name: string;
+    description: null | string;
+    format: string;
+    url: string;
+    created_at: string;
+};
+
+export type EntityRef = {
+    id: number;
+    external_id: null | string;
+    title: string;
+};
+
+export type Document = {
+    id: number;
+    external_id: null | string;
+    user_id: number;
+    author_id: number;
+    party: string;
+    type: string;
+    name: string;
+    contract_number: null | string;
+    employment_type: null | string;
+    start_date: null | string;
+    end_date: null | string;
+    expiration_date: null | string;
+    parent_document_id: number | null;
+    signature: {
+        state: string;
+        completed_at: null | string;
+    };
+    revoked_at: null | string;
+    created_at: string;
+    updated_at: string;
+    attachments?: Array<Attachment>;
+    signers?: Array<DocumentSigner>;
+    labor_contract?: LaborContract | null;
+};
+
+export type DocumentSigner = {
+    type: string;
+    status: string;
+    signed_at: null | string;
+    signed_via: null | string;
+    party_id: number;
+    party_type: string;
+};
+
+export type LaborContract = {
+    id: number;
+    external_contract_id: string;
+    iin: string;
+    contract_number: null | string;
+    contract_date: null | string;
+    begin_date: null | string;
+    end_date: null | string;
+    termination_date: null | string;
+    established_post: string;
+    has_contract_file: boolean;
+};
+
+export type Task = {
+    id: number;
+    external_id: null | string;
+    title: string;
+    description: null | string;
+    status: string;
+    active: boolean;
+    priority: number;
+    user_id: number | null;
+    author_id: number | null;
+    category_id: number | null;
+    location_id: number | null;
+    department_id: number | null;
+    position_id: number | null;
+    due_date: string;
+    time_start: string;
+    time_end: string;
+    timezone: string;
+    kpi_plan: number;
+    kpi_fact: number;
+    time_worked: number;
+    started_at: null | string;
+    finished_at: null | string;
+    created_at: string;
+    updated_at: string;
+    items?: Array<TaskItem>;
+    managers?: Array<EmployeeShort>;
+    user?: EmployeeShort | null;
+    author?: EmployeeShort | null;
+};
+
+export type TaskItem = {
+    id: number;
+    title: string;
+    order: number;
+    is_completed: boolean;
+};
+
+export type Checklist = {
+    id: number;
+    external_id: null | string;
+    title: string;
+    description: null | string;
+    type: string;
+    status: string;
+    priority: string;
+    min_score: number | null;
+    score_percent: number;
+    template_id: number | null;
+    author_id: number | null;
+    locations: Array<number>;
+    departments: Array<number>;
+    positions: Array<number>;
+    user_filters: Array<number>;
+    date_start: null | string;
+    date_end: null | string;
+    time_start: null | string;
+    time_end: null | string;
+    timezone: null | string;
+    time_notify: null | string;
+    req_approve: boolean;
+    req_notify: boolean;
+    geofence: boolean;
+    gallery: boolean;
+    is_keep_status: boolean;
+    time_worked: number;
+    started_at: null | string;
+    completed_at: null | string;
+    created_at: string;
+    updated_at: string;
+    items?: Array<ChecklistItem>;
+    managers?: Array<ChecklistManager>;
+    users?: Array<EmployeeShort>;
+    issues?: Array<ChecklistIssue>;
+    comments?: Array<ChecklistComment>;
+    attachments?: Array<Attachment>;
+    author?: EmployeeShort | null;
+};
+
+export type ChecklistItem = {
+    id: number;
+    section: null | string;
+    title: string;
+    type: string;
+    is_required: boolean;
+    photos: number;
+    geofence: boolean;
+    time_start: null | string;
+    time_end: null | string;
+    min_number: number | null;
+    max_number: number | null;
+    value: boolean | number | null | string;
+    note: null | string;
+    score: number;
+    is_completed: boolean;
+    completed_at: null | string;
+    user: EmployeeShort | null;
+    latitude: null | number;
+    longitude: null | number;
+    has_issue: boolean;
+    issue: null | string;
+    attachments: Array<Attachment>;
+};
+
+export type ChecklistManager = {
+    id: number;
+    external_id: null | string;
+    code: null | string;
+    first_name: string;
+    middle_name: null | string;
+    last_name: string;
+    status: string;
+    updated_at: string;
+};
+
+export type ChecklistIssue = {
+    id: number;
+    item_id: number;
+    stage: string;
+    severity: string;
+    description: null | string;
+    reporter_id: number | null;
+    assignee_id: number | null;
+    due_date: null | string;
+    resolved_note: null | string;
+    resolved_at: null | string;
+    resolved_by: number | null;
+    verified_at: null | string;
+    verified_by: number | null;
+    created_at: string;
+};
+
+export type ChecklistComment = {
+    id: number;
+    parent_id: number | null;
+    user: EmployeeShort | null;
+    text: string;
+    created_at: string;
+};
+
+export type Schedule = {
+    id: number;
+    type: string;
+    leave_type: null | string;
+    is_split: boolean;
+    dates: Array<string>;
+    timezone: null | string;
+    start: null | string;
+    end: null | string;
+    time_planned: number;
+    break_time: number;
+    grace_start: number;
+    grace_end: number;
+    location_id: number | null;
+    department_id: number | null;
+    position_id: number | null;
+    shifts: Array<ScheduleShift>;
+    users: Array<{
+        id: number;
+        external_id: null | string;
+    }>;
+};
+
+export type ScheduleShift = {
+    id: number;
+    start: string;
+    end: string;
+    time_planned: number;
+    location_id: number | null;
+    department_id: number | null;
+    position_id: number | null;
+};
+
+export type SingleAdjustment = {
+    id: number;
+    user: {
+        id: number;
+        external_id: null | string;
+    };
+    type: string;
+    title: null | string;
+    amount: null | number;
+    date: string;
+    created_at: string;
+};
+
+export type PayslipLine = {
+    title: string;
+    type: string;
+    value: number;
+    pre_tax: boolean;
+    comment: null | string;
+};
+
+export type WebhookEndpoint = {
+    id: number;
+    title: string;
+    url: string;
+    contact_email: string;
+    secret: string;
+    events: Array<string>;
+    auth: {
+        type: string;
+        username: null | string;
+    };
+    active: boolean;
+    health: WebhookHealth;
+};
+
+export type WebhookHealth = {
+    consecutive_failures: number;
+    last_success_at: null | string;
+    last_failure_at: null | string;
+    last_failure_status: number | null;
+    disabled_at: null | string;
+    disabled_reason: null | string;
+};
+
+export type WebhookDelivery = {
+    id: number;
+    webhook_id: number;
+    event: string;
+    state: string;
+    attempts: number;
+    response_status: number;
+    failure_reason: null | string;
+    occurred_at: string;
+    next_attempt_at: null | string;
+    processed_at: null | string;
+    payload?: {
+        id: number;
+    };
+};
+
+export type UserRequest = {
+    id: string;
+    type: string;
+    subtype: null | string;
+    status: string;
+    user_id: number | null;
+    author_id: number | null;
+    period: {
+        date_start: null | string;
+        date_end: null | string;
+    };
+    comment: null | string;
+    amount: null | number;
+    currency: null | string;
+    created_at: string;
+    updated_at: string;
+    content?: {
+        type: string;
+        clockins?: Array<{
+            status: string;
+            datetime: string;
+        }>;
+        amount?: null | number;
+        currency_id?: number;
+    };
+    user?: EmployeeShort | null;
+    author?: EmployeeShort | null;
 };
 
 export type GetCompanyV3AttendanceData = {
@@ -293,26 +751,8 @@ export type GetCompanyV3AttendanceResponses = {
             address: null | string;
             comment: null | string;
             user?: EmployeeShort;
-            location?: null | {
-                id: number;
-                external_id: null | string;
-                code: null | string;
-                title: string;
-                description: null | string;
-                latitude: null | number;
-                longitude: null | number;
-                radius: number;
-                created_at: string;
-                updated_at: string;
-            };
-            attachments?: Array<{
-                id: number;
-                name: string;
-                description: null | string;
-                format: string;
-                url: string;
-                created_at: string;
-            }>;
+            location?: Location | null;
+            attachments?: Array<Attachment>;
         }>;
         links: PageLinks;
         meta: PageMeta;
@@ -486,139 +926,8 @@ export type GetCompanyV3ChecklistsResponses = {
      * Success
      */
     200: {
-        data: Array<{
-            id: number;
-            external_id: null | string;
-            title: string;
-            description: null | string;
-            type: string;
-            status: string;
-            priority: string;
-            min_score: number | null;
-            score_percent: number;
-            template_id: number | null;
-            author_id: number | null;
-            locations: Array<number>;
-            departments: Array<number>;
-            positions: Array<number>;
-            user_filters: Array<number>;
-            date_start: null | string;
-            date_end: null | string;
-            time_start: null | string;
-            time_end: null | string;
-            timezone: null | string;
-            time_notify: null | string;
-            req_approve: boolean;
-            req_notify: boolean;
-            geofence: boolean;
-            gallery: boolean;
-            is_keep_status: boolean;
-            time_worked: number;
-            started_at: null | string;
-            completed_at: null | string;
-            created_at: string;
-            updated_at: string;
-            items?: Array<{
-                id: number;
-                section: null | string;
-                title: string;
-                type: string;
-                is_required: boolean;
-                photos: number;
-                geofence: boolean;
-                time_start: null | string;
-                time_end: null | string;
-                min_number: number | null;
-                max_number: number | null;
-                value: boolean | number | null | string;
-                note: null | string;
-                score: number;
-                is_completed: boolean;
-                completed_at: null | string;
-                user: null | {
-                    id: number;
-                    external_id: null | string;
-                    code: null | string;
-                    first_name: string;
-                    middle_name: null | string;
-                    last_name: string;
-                };
-                latitude: null | number;
-                longitude: null | number;
-                has_issue: boolean;
-                issue: null | string;
-                attachments: Array<{
-                    id: number;
-                    name: string;
-                    description: null | string;
-                    format: string;
-                    url: string;
-                    created_at: string;
-                }>;
-            }>;
-            managers?: Array<{
-                id: number;
-                external_id: null | string;
-                code: null | string;
-                first_name: string;
-                middle_name: null | string;
-                last_name: string;
-                status: string;
-                updated_at: string;
-            }>;
-            users?: Array<EmployeeShort>;
-            issues?: Array<{
-                id: number;
-                item_id: number;
-                stage: string;
-                severity: string;
-                description: null | string;
-                reporter_id: number | null;
-                assignee_id: number | null;
-                due_date: null | string;
-                resolved_note: null | string;
-                resolved_at: null | string;
-                resolved_by: number | null;
-                verified_at: null | string;
-                verified_by: number | null;
-                created_at: string;
-            }>;
-            comments?: Array<{
-                id: number;
-                parent_id: number | null;
-                user: null | {
-                    id: number;
-                    external_id: null | string;
-                    code: null | string;
-                    first_name: string;
-                    middle_name: null | string;
-                    last_name: string;
-                };
-                text: string;
-                created_at: string;
-            }>;
-            attachments?: Array<{
-                id: number;
-                name: string;
-                description: null | string;
-                format: string;
-                url: string;
-                created_at: string;
-            }>;
-            author?: null | {
-                id: number;
-                external_id: null | string;
-                code: null | string;
-                first_name: string;
-                middle_name: null | string;
-                last_name: string;
-            };
-        }>;
-        meta: {
-            per_page: number;
-            next_cursor: null | string;
-            prev_cursor: null | string;
-        };
+        data: Array<Checklist>;
+        meta: PageMeta;
     };
 };
 
@@ -887,134 +1196,7 @@ export type GetCompanyV3ChecklistsByIdResponses = {
      * Success
      */
     200: {
-        data: {
-            id: number;
-            external_id: null | string;
-            title: string;
-            description: null | string;
-            type: string;
-            status: string;
-            priority: string;
-            min_score: number | null;
-            score_percent: number;
-            template_id: number | null;
-            author_id: number | null;
-            locations: Array<number>;
-            departments: Array<number>;
-            positions: Array<number>;
-            user_filters: Array<number>;
-            date_start: null | string;
-            date_end: null | string;
-            time_start: null | string;
-            time_end: null | string;
-            timezone: null | string;
-            time_notify: null | string;
-            req_approve: boolean;
-            req_notify: boolean;
-            geofence: boolean;
-            gallery: boolean;
-            is_keep_status: boolean;
-            time_worked: number;
-            started_at: null | string;
-            completed_at: null | string;
-            created_at: string;
-            updated_at: string;
-            items?: Array<{
-                id: number;
-                section: null | string;
-                title: string;
-                type: string;
-                is_required: boolean;
-                photos: number;
-                geofence: boolean;
-                time_start: null | string;
-                time_end: null | string;
-                min_number: number | null;
-                max_number: number | null;
-                value: boolean | number | null | string;
-                note: null | string;
-                score: number;
-                is_completed: boolean;
-                completed_at: null | string;
-                user: null | {
-                    id: number;
-                    external_id: null | string;
-                    code: null | string;
-                    first_name: string;
-                    middle_name: null | string;
-                    last_name: string;
-                };
-                latitude: null | number;
-                longitude: null | number;
-                has_issue: boolean;
-                issue: null | string;
-                attachments: Array<{
-                    id: number;
-                    name: string;
-                    description: null | string;
-                    format: string;
-                    url: string;
-                    created_at: string;
-                }>;
-            }>;
-            managers?: Array<{
-                id: number;
-                external_id: null | string;
-                code: null | string;
-                first_name: string;
-                middle_name: null | string;
-                last_name: string;
-                status: string;
-                updated_at: string;
-            }>;
-            users?: Array<EmployeeShort>;
-            issues?: Array<{
-                id: number;
-                item_id: number;
-                stage: string;
-                severity: string;
-                description: null | string;
-                reporter_id: number | null;
-                assignee_id: number | null;
-                due_date: null | string;
-                resolved_note: null | string;
-                resolved_at: null | string;
-                resolved_by: number | null;
-                verified_at: null | string;
-                verified_by: number | null;
-                created_at: string;
-            }>;
-            comments?: Array<{
-                id: number;
-                parent_id: number | null;
-                user: null | {
-                    id: number;
-                    external_id: null | string;
-                    code: null | string;
-                    first_name: string;
-                    middle_name: null | string;
-                    last_name: string;
-                };
-                text: string;
-                created_at: string;
-            }>;
-            attachments?: Array<{
-                id: number;
-                name: string;
-                description: null | string;
-                format: string;
-                url: string;
-                created_at: string;
-            }>;
-            author?: null | {
-                id: number;
-                external_id: null | string;
-                code: null | string;
-                first_name: string;
-                middle_name: null | string;
-                last_name: string;
-            };
-        };
+        data: Checklist;
     };
 };
 
@@ -1078,15 +1260,7 @@ export type GetCompanyV3DepartmentsResponses = {
      * Success
      */
     200: {
-        data: Array<{
-            id: number;
-            external_id: null | string;
-            title: string;
-            description: null | string;
-            created_at: string;
-            updated_at: string;
-            managers?: Array<EmployeeShort>;
-        }>;
+        data: Array<Department>;
         links: PageLinks;
         meta: PageMeta;
     };
@@ -1254,15 +1428,7 @@ export type GetCompanyV3DepartmentsByIdResponses = {
      * Success
      */
     200: {
-        data: {
-            id: number;
-            external_id: null | string;
-            title: string;
-            description: null | string;
-            created_at: string;
-            updated_at: string;
-            managers?: Array<EmployeeShort>;
-        };
+        data: Department;
     };
 };
 
@@ -1378,56 +1544,7 @@ export type GetCompanyV3DocumentsResponses = {
      * Success
      */
     200: {
-        data: Array<{
-            id: number;
-            external_id: null | string;
-            user_id: number;
-            author_id: number;
-            party: string;
-            type: string;
-            name: string;
-            contract_number: null | string;
-            employment_type: null | string;
-            start_date: null | string;
-            end_date: null | string;
-            expiration_date: null | string;
-            parent_document_id: number | null;
-            signature: {
-                state: string;
-                completed_at: null | string;
-            };
-            revoked_at: null | string;
-            created_at: string;
-            updated_at: string;
-            attachments?: Array<{
-                id: number;
-                name: string;
-                description: null | string;
-                format: string;
-                url: string;
-                created_at: string;
-            }>;
-            signers?: Array<{
-                type: string;
-                status: string;
-                signed_at: null | string;
-                signed_via: null | string;
-                party_id: number;
-                party_type: string;
-            }>;
-            labor_contract?: null | {
-                id: number;
-                external_contract_id: string;
-                iin: string;
-                contract_number: null | string;
-                contract_date: null | string;
-                begin_date: null | string;
-                end_date: null | string;
-                termination_date: null | string;
-                established_post: string;
-                has_contract_file: boolean;
-            };
-        }>;
+        data: Array<Document>;
         links: PageLinks;
         meta: PageMeta;
     };
@@ -1623,56 +1740,7 @@ export type GetCompanyV3DocumentsByIdResponses = {
      * Success
      */
     200: {
-        data: {
-            id: number;
-            external_id: null | string;
-            user_id: number;
-            author_id: number;
-            party: string;
-            type: string;
-            name: string;
-            contract_number: null | string;
-            employment_type: null | string;
-            start_date: null | string;
-            end_date: null | string;
-            expiration_date: null | string;
-            parent_document_id: number | null;
-            signature: {
-                state: string;
-                completed_at: null | string;
-            };
-            revoked_at: null | string;
-            created_at: string;
-            updated_at: string;
-            attachments?: Array<{
-                id: number;
-                name: string;
-                description: null | string;
-                format: string;
-                url: string;
-                created_at: string;
-            }>;
-            signers?: Array<{
-                type: string;
-                status: string;
-                signed_at: null | string;
-                signed_via: null | string;
-                party_id: number;
-                party_type: string;
-            }>;
-            labor_contract?: null | {
-                id: number;
-                external_contract_id: string;
-                iin: string;
-                contract_number: null | string;
-                contract_date: null | string;
-                begin_date: null | string;
-                end_date: null | string;
-                termination_date: null | string;
-                established_post: string;
-                has_contract_file: boolean;
-            };
-        };
+        data: Document;
     };
 };
 
@@ -1795,19 +1863,7 @@ export type GetCompanyV3LocationsResponses = {
      * Success
      */
     200: {
-        data: Array<{
-            id: number;
-            external_id: null | string;
-            code: null | string;
-            title: string;
-            description: null | string;
-            latitude: null | number;
-            longitude: null | number;
-            radius: number;
-            created_at: string;
-            updated_at: string;
-            managers?: Array<EmployeeShort>;
-        }>;
+        data: Array<Location>;
         links: PageLinks;
         meta: PageMeta;
     };
@@ -1991,19 +2047,7 @@ export type GetCompanyV3LocationsByIdResponses = {
      * Success
      */
     200: {
-        data: {
-            id: number;
-            external_id: null | string;
-            code: null | string;
-            title: string;
-            description: null | string;
-            latitude: null | number;
-            longitude: null | number;
-            radius: number;
-            created_at: string;
-            updated_at: string;
-            managers?: Array<EmployeeShort>;
-        };
+        data: Location;
     };
 };
 
@@ -2139,35 +2183,13 @@ export type GetCompanyV3PayrollPayslipsResponses = {
                 work_days: number | null;
                 worked_days: number | null;
             };
-            additions: Array<{
-                title: string;
-                type: string;
-                value: number;
-                pre_tax: boolean;
-                comment: null | string;
-            }>;
-            deductions: Array<{
-                title: string;
-                type: string;
-                value: number;
-                pre_tax: boolean;
-                comment: null | string;
-            }>;
-            allowances: Array<{
-                title: string;
-                type: string;
-                value: number;
-                pre_tax: boolean;
-                comment: null | string;
-            }>;
+            additions: Array<PayslipLine>;
+            deductions: Array<PayslipLine>;
+            allowances: Array<PayslipLine>;
             loan_repaid: number;
             updated_at: string;
         }>;
-        meta: {
-            per_page: number;
-            next_cursor: null | string;
-            prev_cursor: null | string;
-        };
+        meta: PageMeta;
     };
 };
 
@@ -2235,18 +2257,7 @@ export type GetCompanyV3PayrollSingleAdjustmentsResponses = {
      * Success
      */
     200: {
-        data: Array<{
-            id: number;
-            user: {
-                id: number;
-                external_id: null | string;
-            };
-            type: string;
-            title: null | string;
-            amount: null | number;
-            date: string;
-            created_at: string;
-        }>;
+        data: Array<SingleAdjustment>;
         links: PageLinks;
         meta: PageMeta;
     };
@@ -2323,18 +2334,7 @@ export type PostCompanyV3PayrollSingleAdjustmentsResponses = {
      * Created
      */
     201: {
-        data: Array<{
-            id: number;
-            user: {
-                id: number;
-                external_id: null | string;
-            };
-            type: string;
-            title: null | string;
-            amount: null | number;
-            date: string;
-            created_at: string;
-        }>;
+        data: Array<SingleAdjustment>;
     };
 };
 
@@ -2450,15 +2450,7 @@ export type GetCompanyV3PermissionTemplatesResponses = {
      * Success
      */
     200: {
-        data: Array<{
-            id: number;
-            title: string;
-            description: null | string;
-            role: null | string;
-            is_default: boolean;
-            created_at: string;
-            updated_at: string;
-        }>;
+        data: Array<PermissionTemplate>;
         links: PageLinks;
         meta: PageMeta;
     };
@@ -2508,15 +2500,7 @@ export type GetCompanyV3PermissionTemplatesByIdResponses = {
      * Success
      */
     200: {
-        data: {
-            id: number;
-            title: string;
-            description: null | string;
-            role: null | string;
-            is_default: boolean;
-            created_at: string;
-            updated_at: string;
-        };
+        data: PermissionTemplate;
     };
 };
 
@@ -2580,14 +2564,7 @@ export type GetCompanyV3PositionsResponses = {
      * Success
      */
     200: {
-        data: Array<{
-            id: number;
-            external_id: null | string;
-            title: string;
-            description: null | string;
-            created_at: string;
-            updated_at: string;
-        }>;
+        data: Array<Position>;
         links: PageLinks;
         meta: PageMeta;
     };
@@ -2755,14 +2732,7 @@ export type GetCompanyV3PositionsByIdResponses = {
      * Success
      */
     200: {
-        data: {
-            id: number;
-            external_id: null | string;
-            title: string;
-            description: null | string;
-            created_at: string;
-            updated_at: string;
-        };
+        data: Position;
     };
 };
 
@@ -2816,36 +2786,7 @@ export type PostCompanyV3SchedulesResponses = {
      * Created
      */
     201: {
-        data: Array<{
-            id: number;
-            type: string;
-            leave_type: null | string;
-            is_split: boolean;
-            dates: Array<string>;
-            timezone: null | string;
-            start: null | string;
-            end: null | string;
-            time_planned: number;
-            break_time: number;
-            grace_start: number;
-            grace_end: number;
-            location_id: number | null;
-            department_id: number | null;
-            position_id: number | null;
-            shifts: Array<{
-                id: number;
-                start: string;
-                end: string;
-                time_planned: number;
-                location_id: number | null;
-                department_id: number | null;
-                position_id: number | null;
-            }>;
-            users: Array<{
-                id: number;
-                external_id: null | string;
-            }>;
-        }>;
+        data: Array<Schedule>;
     };
 };
 
@@ -2945,36 +2886,7 @@ export type GetCompanyV3SchedulesByIdResponses = {
      * Success
      */
     200: {
-        data: {
-            id: number;
-            type: string;
-            leave_type: null | string;
-            is_split: boolean;
-            dates: Array<string>;
-            timezone: string;
-            start: string;
-            end: string;
-            time_planned: number;
-            break_time: number;
-            grace_start: number;
-            grace_end: number;
-            location_id: number | null;
-            department_id: number | null;
-            position_id: number | null;
-            shifts: Array<{
-                id: number;
-                start: string;
-                end: string;
-                time_planned: number;
-                location_id: number | null;
-                department_id: number | null;
-                position_id: number | null;
-            }>;
-            users: Array<{
-                id: number;
-                external_id: null | string;
-            }>;
-        };
+        data: Schedule;
     };
 };
 
@@ -3066,60 +2978,8 @@ export type GetCompanyV3TasksResponses = {
      * Success
      */
     200: {
-        data: Array<{
-            id: number;
-            external_id: null | string;
-            title: string;
-            description: null | string;
-            status: string;
-            active: boolean;
-            priority: number;
-            user_id: number | null;
-            author_id: number | null;
-            category_id: number | null;
-            location_id: number | null;
-            department_id: number | null;
-            position_id: number | null;
-            due_date: string;
-            time_start: string;
-            time_end: string;
-            timezone: string;
-            kpi_plan: number;
-            kpi_fact: number;
-            time_worked: number;
-            started_at: null | string;
-            finished_at: null | string;
-            created_at: string;
-            updated_at: string;
-            items?: Array<{
-                id: number;
-                title: string;
-                order: number;
-                is_completed: boolean;
-            }>;
-            managers?: Array<EmployeeShort>;
-            user?: null | {
-                id: number;
-                external_id: null | string;
-                code: null | string;
-                first_name: string;
-                middle_name: null | string;
-                last_name: string;
-            };
-            author?: null | {
-                id: number;
-                external_id: null | string;
-                code: null | string;
-                first_name: string;
-                middle_name: null | string;
-                last_name: string;
-            };
-        }>;
-        meta: {
-            per_page: number;
-            next_cursor: null | string;
-            prev_cursor: null | string;
-        };
+        data: Array<Task>;
+        meta: PageMeta;
     };
 };
 
@@ -3298,55 +3158,7 @@ export type GetCompanyV3TasksByIdResponses = {
      * Success
      */
     200: {
-        data: {
-            id: number;
-            external_id: null | string;
-            title: string;
-            description: null | string;
-            status: string;
-            active: boolean;
-            priority: number;
-            user_id: number | null;
-            author_id: number | null;
-            category_id: number | null;
-            location_id: number | null;
-            department_id: number | null;
-            position_id: number | null;
-            due_date: string;
-            time_start: string;
-            time_end: string;
-            timezone: string;
-            kpi_plan: number;
-            kpi_fact: number;
-            time_worked: number;
-            started_at: null | string;
-            finished_at: null | string;
-            created_at: string;
-            updated_at: string;
-            items?: Array<{
-                id: number;
-                title: string;
-                order: number;
-                is_completed: boolean;
-            }>;
-            managers?: Array<EmployeeShort>;
-            user?: null | {
-                id: number;
-                external_id: null | string;
-                code: null | string;
-                first_name: string;
-                middle_name: null | string;
-                last_name: string;
-            };
-            author?: null | {
-                id: number;
-                external_id: null | string;
-                code: null | string;
-                first_name: string;
-                middle_name: null | string;
-                last_name: string;
-            };
-        };
+        data: Task;
     };
 };
 
@@ -3457,40 +3269,16 @@ export type GetCompanyV3TimesheetsResponses = {
                     location_id: number | null;
                     department_id: number | null;
                     position_id: number | null;
-                    location?: null | {
-                        id: number;
-                        external_id: null | string;
-                        title: string;
-                    };
-                    department?: null | {
-                        id: number;
-                        external_id: null | string;
-                        title: string;
-                    };
-                    position?: null | {
-                        id: number;
-                        external_id: null | string;
-                        title: string;
-                    };
+                    location?: EntityRef | null;
+                    department?: EntityRef | null;
+                    position?: EntityRef | null;
                 }>;
                 location_id: number | null;
                 department_id: number | null;
                 position_id: number | null;
-                location?: null | {
-                    id: number;
-                    external_id: null | string;
-                    title: string;
-                };
-                department?: null | {
-                    id: number;
-                    external_id: null | string;
-                    title: string;
-                };
-                position?: null | {
-                    id: number;
-                    external_id: null | string;
-                    title: string;
-                };
+                location?: EntityRef | null;
+                department?: EntityRef | null;
+                position?: EntityRef | null;
             };
             actual?: {
                 in: null | string;
@@ -3581,15 +3369,7 @@ export type GetCompanyV3UserFiltersResponses = {
      * Success
      */
     200: {
-        data: Array<{
-            id: number;
-            external_id: null | string;
-            title: string;
-            description: null | string;
-            created_at: string;
-            updated_at: string;
-            managers?: Array<EmployeeShort>;
-        }>;
+        data: Array<UserFilter>;
         links: PageLinks;
         meta: PageMeta;
     };
@@ -3757,15 +3537,7 @@ export type GetCompanyV3UserFiltersByIdResponses = {
      * Success
      */
     200: {
-        data: {
-            id: number;
-            external_id: null | string;
-            title: string;
-            description: null | string;
-            created_at: string;
-            updated_at: string;
-            managers?: Array<EmployeeShort>;
-        };
+        data: UserFilter;
     };
 };
 
@@ -3841,48 +3613,7 @@ export type GetCompanyV3UserRequestsResponses = {
      * Success
      */
     200: {
-        data: Array<{
-            id: string;
-            type: string;
-            subtype: null | string;
-            status: string;
-            user_id: number | null;
-            author_id: number | null;
-            period: {
-                date_start: null | string;
-                date_end: null | string;
-            };
-            comment: null | string;
-            amount: null | number;
-            currency: null | string;
-            created_at: string;
-            updated_at: string;
-            user?: null | {
-                id: number;
-                external_id: null | string;
-                code: null | string;
-                first_name: string;
-                middle_name: null | string;
-                last_name: string;
-            };
-            author?: null | {
-                id: number;
-                external_id: null | string;
-                code: null | string;
-                first_name: string;
-                middle_name: null | string;
-                last_name: string;
-            };
-            content?: {
-                type: string;
-                clockins?: Array<{
-                    status: string;
-                    datetime: string;
-                }>;
-                amount?: null | number;
-                currency_id?: number;
-            };
-        }>;
+        data: Array<UserRequest>;
         links: PageLinks;
         meta: PageMeta;
     };
@@ -3932,30 +3663,7 @@ export type GetCompanyV3UserRequestsByIdResponses = {
      * Success
      */
     200: {
-        data: {
-            id: string;
-            type: string;
-            subtype: null | string;
-            status: string;
-            user_id: number | null;
-            author_id: number | null;
-            period: {
-                date_start: string;
-                date_end: string;
-            };
-            comment: null | string;
-            amount: null | number;
-            currency: null | string;
-            created_at: string;
-            updated_at: string;
-            content: {
-                type: string;
-                clockins: Array<{
-                    status: string;
-                    datetime: string;
-                }>;
-            };
-        };
+        data: UserRequest;
     };
 };
 
@@ -4055,158 +3763,7 @@ export type GetCompanyV3UsersResponses = {
      * Success
      */
     200: {
-        data: Array<{
-            id: number;
-            external_id: null | string;
-            code: null | string;
-            first_name: string;
-            middle_name: null | string;
-            last_name: string;
-            email: string;
-            phone: null | string;
-            extra_phone: null | string;
-            role: null | string;
-            gender: string;
-            national_id: string;
-            tax_id: null | string;
-            insurance_id: null | string;
-            employment: string;
-            locale: string;
-            timezone: string;
-            date_birth: string;
-            date_hire: string;
-            date_leave: null | string;
-            photo: null | string;
-            created_at: string;
-            updated_at: string;
-            dismissed_at: null | string;
-            dismissal?: null | {
-                id: number;
-                title: string;
-            };
-            meta?: null | {
-                birth_place: string;
-                marital_status: string;
-                religion: null | string;
-                blood_type: null | string;
-                children: number | null;
-                contact_name: null | string;
-                relationship: null | string;
-                phone: null | string;
-                domicile_address: null | string;
-                domicile_city: null | string;
-                domicile_province: null | string;
-                domicile_district: null | string;
-                domicile_postal_code: null | string;
-                document_address: null | string;
-                document_city: null | string;
-                document_province: null | string;
-                document_district: null | string;
-                document_postal_code: null | string;
-                education_level: null | string;
-                education_institution: null | string;
-                education_major: null | string;
-                graduation_year: number | null;
-                education_gpa: null | number;
-                full_name: null | string;
-                alias_name: null | string;
-                local_name: null | string;
-                nationality: null | string;
-                marriage_date: null | string;
-                retire_age: number | null;
-                retire_date: null | string;
-                ethnic_origin: null | string;
-                contract_number: null | string;
-                health_insurance_id: null | string;
-                gov_savings_id: null | string;
-                gov_savings_acc: null | string;
-            };
-            location?: null | {
-                id: number;
-                external_id: null | string;
-                code: null | string;
-                title: string;
-                description: null | string;
-                latitude: null | number;
-                longitude: null | number;
-                radius: number;
-                created_at: string;
-                updated_at: string;
-            };
-            locations?: Array<{
-                id: number;
-                external_id: null | string;
-                code: null | string;
-                title: string;
-                description: null | string;
-                latitude: null | number;
-                longitude: null | number;
-                radius: number;
-                created_at: string;
-                updated_at: string;
-            }>;
-            department?: null | {
-                id: number;
-                external_id: null | string;
-                title: string;
-                description: null | string;
-                created_at: string;
-                updated_at: string;
-            };
-            position?: null | {
-                id: number;
-                external_id: null | string;
-                title: string;
-                description: null | string;
-                created_at: string;
-                updated_at: string;
-            };
-            user_filters?: Array<{
-                id: number;
-                external_id: null | string;
-                title: string;
-                description: null | string;
-                created_at: string;
-                updated_at: string;
-            }>;
-            permission_template?: null | {
-                id: number;
-                title: string;
-                description: null | string;
-                role: null | string;
-                is_default: boolean;
-                created_at: string;
-                updated_at: string;
-            };
-            managed_locations?: Array<{
-                id: number;
-                external_id: null | string;
-                code: null | string;
-                title: string;
-                description: null | string;
-                latitude: null | number;
-                longitude: null | number;
-                radius: number;
-                created_at: string;
-                updated_at: string;
-            }>;
-            managed_departments?: Array<{
-                id: number;
-                external_id: null | string;
-                title: string;
-                description: null | string;
-                created_at: string;
-                updated_at: string;
-            }>;
-            managed_user_filters?: Array<{
-                id: number;
-                external_id: null | string;
-                title: string;
-                description: null | string;
-                created_at: string;
-                updated_at: string;
-            }>;
-        }>;
+        data: Array<Employee>;
         links: PageLinks;
         meta: PageMeta;
     };
@@ -4487,158 +4044,7 @@ export type GetCompanyV3UsersByIdResponses = {
      * Success
      */
     200: {
-        data: {
-            id: number;
-            external_id: null | string;
-            code: null | string;
-            first_name: string;
-            middle_name: null | string;
-            last_name: string;
-            email: string;
-            phone: null | string;
-            extra_phone: null | string;
-            role: null | string;
-            gender: string;
-            national_id: string;
-            tax_id: null | string;
-            insurance_id: null | string;
-            employment: string;
-            locale: string;
-            timezone: string;
-            date_birth: string;
-            date_hire: string;
-            date_leave: null | string;
-            photo: null | string;
-            created_at: string;
-            updated_at: string;
-            dismissed_at: null | string;
-            location?: null | {
-                id: number;
-                external_id: null | string;
-                code: null | string;
-                title: string;
-                description: null | string;
-                latitude: null | number;
-                longitude: null | number;
-                radius: number;
-                created_at: string;
-                updated_at: string;
-            };
-            locations?: Array<{
-                id: number;
-                external_id: null | string;
-                code: null | string;
-                title: string;
-                description: null | string;
-                latitude: null | number;
-                longitude: null | number;
-                radius: number;
-                created_at: string;
-                updated_at: string;
-            }>;
-            department?: null | {
-                id: number;
-                external_id: null | string;
-                title: string;
-                description: null | string;
-                created_at: string;
-                updated_at: string;
-            };
-            position?: null | {
-                id: number;
-                external_id: null | string;
-                title: string;
-                description: null | string;
-                created_at: string;
-                updated_at: string;
-            };
-            user_filters?: Array<{
-                id: number;
-                external_id: null | string;
-                title: string;
-                description: null | string;
-                created_at: string;
-                updated_at: string;
-            }>;
-            dismissal?: null | {
-                id: number;
-                title: string;
-            };
-            meta?: null | {
-                birth_place: string;
-                marital_status: string;
-                religion: null | string;
-                blood_type: null | string;
-                children: number | null;
-                contact_name: null | string;
-                relationship: null | string;
-                phone: null | string;
-                domicile_address: null | string;
-                domicile_city: null | string;
-                domicile_province: null | string;
-                domicile_district: null | string;
-                domicile_postal_code: null | string;
-                document_address: null | string;
-                document_city: null | string;
-                document_province: null | string;
-                document_district: null | string;
-                document_postal_code: null | string;
-                education_level: null | string;
-                education_institution: null | string;
-                education_major: null | string;
-                graduation_year: number | null;
-                education_gpa: null | number;
-                full_name: null | string;
-                alias_name: null | string;
-                local_name: null | string;
-                nationality: null | string;
-                marriage_date: null | string;
-                retire_age: number | null;
-                retire_date: null | string;
-                ethnic_origin: null | string;
-                contract_number: null | string;
-                health_insurance_id: null | string;
-                gov_savings_id: null | string;
-                gov_savings_acc: null | string;
-            };
-            permission_template?: null | {
-                id: number;
-                title: string;
-                description: null | string;
-                role: null | string;
-                is_default: boolean;
-                created_at: string;
-                updated_at: string;
-            };
-            managed_locations?: Array<{
-                id: number;
-                external_id: null | string;
-                code: null | string;
-                title: string;
-                description: null | string;
-                latitude: null | number;
-                longitude: null | number;
-                radius: number;
-                created_at: string;
-                updated_at: string;
-            }>;
-            managed_departments?: Array<{
-                id: number;
-                external_id: null | string;
-                title: string;
-                description: null | string;
-                created_at: string;
-                updated_at: string;
-            }>;
-            managed_user_filters?: Array<{
-                id: number;
-                external_id: null | string;
-                title: string;
-                description: null | string;
-                created_at: string;
-                updated_at: string;
-            }>;
-        };
+        data: Employee;
     };
 };
 
@@ -4694,27 +4100,7 @@ export type GetCompanyV3WebhooksResponses = {
      * Success
      */
     200: {
-        data: Array<{
-            id: number;
-            title: string;
-            url: string;
-            contact_email: string;
-            secret: string;
-            events: Array<string>;
-            auth: {
-                type: string;
-                username: null | string;
-            };
-            active: boolean;
-            health: {
-                consecutive_failures: number;
-                last_success_at: null | string;
-                last_failure_at: null | string;
-                last_failure_status: number | null;
-                disabled_at: null | string;
-                disabled_reason: null | string;
-            };
-        }>;
+        data: Array<WebhookEndpoint>;
         links: PageLinks;
         meta: PageMeta;
     };
@@ -4803,27 +4189,7 @@ export type PostCompanyV3WebhooksResponses = {
      * Created
      */
     201: {
-        data: {
-            id: number;
-            title: string;
-            url: string;
-            contact_email: string;
-            secret: string;
-            events: Array<string>;
-            auth: {
-                type: string;
-                username: null | string;
-            };
-            active: boolean;
-            health: {
-                consecutive_failures: number;
-                last_success_at: null | string;
-                last_failure_at: null | string;
-                last_failure_status: number | null;
-                disabled_at: null | string;
-                disabled_reason: null | string;
-            };
-        };
+        data: WebhookEndpoint;
     };
 };
 
@@ -4899,21 +4265,7 @@ export type GetCompanyV3WebhooksDeliveriesResponses = {
      * Success
      */
     200: {
-        data: Array<{
-            id: number;
-            webhook_id: number;
-            event: string;
-            state: string;
-            attempts: number;
-            response_status: number;
-            failure_reason: null | string;
-            occurred_at: string;
-            next_attempt_at: null | string;
-            processed_at: null | string;
-            payload?: {
-                id: number;
-            };
-        }>;
+        data: Array<WebhookDelivery>;
         links: PageLinks;
         meta: PageMeta;
     };
@@ -4963,21 +4315,7 @@ export type GetCompanyV3WebhooksDeliveriesByIdResponses = {
      * Success
      */
     200: {
-        data: {
-            id: number;
-            webhook_id: number;
-            event: string;
-            state: string;
-            attempts: number;
-            response_status: number;
-            failure_reason: null | string;
-            occurred_at: string;
-            next_attempt_at: null | string;
-            processed_at: string;
-            payload: {
-                id: number;
-            };
-        };
+        data: WebhookDelivery;
     };
 };
 
@@ -5170,27 +4508,7 @@ export type GetCompanyV3WebhooksByIdResponses = {
      * Success
      */
     200: {
-        data: {
-            id: number;
-            title: string;
-            url: string;
-            contact_email: string;
-            secret: string;
-            events: Array<string>;
-            auth: {
-                type: string;
-                username: null | string;
-            };
-            active: boolean;
-            health: {
-                consecutive_failures: number;
-                last_success_at: null | string;
-                last_failure_at: null | string;
-                last_failure_status: number | null;
-                disabled_at: null | string;
-                disabled_reason: null | string;
-            };
-        };
+        data: WebhookEndpoint;
     };
 };
 
@@ -5276,27 +4594,7 @@ export type PutCompanyV3WebhooksByIdResponses = {
      * Success
      */
     200: {
-        data: {
-            id: number;
-            title: string;
-            url: string;
-            contact_email: string;
-            secret: string;
-            events: Array<string>;
-            auth: {
-                type: string;
-                username: null | string;
-            };
-            active: boolean;
-            health: {
-                consecutive_failures: number;
-                last_success_at: null | string;
-                last_failure_at: null | string;
-                last_failure_status: number | null;
-                disabled_at: null | string;
-                disabled_reason: null | string;
-            };
-        };
+        data: WebhookEndpoint;
     };
 };
 
@@ -5350,27 +4648,7 @@ export type PostCompanyV3WebhooksByIdSecretResponses = {
      * Success
      */
     200: {
-        data: {
-            id: number;
-            title: string;
-            url: string;
-            contact_email: string;
-            secret: string;
-            events: Array<string>;
-            auth: {
-                type: string;
-                username: null | string;
-            };
-            active: boolean;
-            health: {
-                consecutive_failures: number;
-                last_success_at: null | string;
-                last_failure_at: null | string;
-                last_failure_status: number | null;
-                disabled_at: null | string;
-                disabled_reason: null | string;
-            };
-        };
+        data: WebhookEndpoint;
     };
 };
 

@@ -81,9 +81,10 @@ const clockster = new Clockster({
 });
 ```
 
-Requests carry `clockster-typescript/<version>` unless `userAgent` says otherwise, so our request
-log shows which client made a call. The token is read per request, so rotating it does not require
-a new client.
+Requests carry `clockster-typescript/<version>`, after your `userAgent` when you give one
+(`acme-hr/1.4 clockster-typescript/<version>`), so our request log shows both your integration and
+the client it called through. The token is read per request, so rotating it does not require a new
+client.
 
 ## Refusals
 
