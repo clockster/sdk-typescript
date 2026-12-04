@@ -1,6 +1,6 @@
 import { createClient, createConfig, type Client } from './generated/client/index.js';
 import { Clockster as Generated } from './generated/index.js';
-import { DEFAULT_USER_AGENT } from './version.js';
+import { userAgent } from './version.js';
 
 // Argument and answer types of every operation. The class below shadows the generated one.
 export * from './generated/index.js';
@@ -18,7 +18,7 @@ export interface ClocksterOptions {
   baseUrl?: string;
   /**
    * Name your integration in our request log, which is worth doing when several talk to the same
-   * company. Defaults to this package and its version.
+   * company. Sent before this package and its version, which go out either way.
    */
   userAgent?: string;
   /** Replace the transport: a proxy, a retrying wrapper, a recording fetch. */
@@ -44,7 +44,7 @@ export class Clockster extends Generated {
           baseUrl: options.baseUrl ?? DEFAULT_BASE_URL,
           // Read per request, so a rotated key does not require a new client.
           auth: () => options.token,
-          headers: { 'User-Agent': options.userAgent ?? DEFAULT_USER_AGENT },
+          headers: { 'User-Agent': userAgent(options.userAgent) },
           ...(options.fetch ? { fetch: options.fetch } : {}),
         }),
       ),

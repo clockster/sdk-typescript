@@ -1,5 +1,67 @@
 # Changelog
 
+## 0.16.0
+
+### May break your build (types only)
+
+- `meta.path` of a listing is optional: every listing answers the one `PageMeta`, and those of
+  tasks, checklists and payslips do not carry `path`.
+- `schedules.get`: `start`, `end` and `timezone` are `string | null`, as a leave has none.
+- `userRequests.get`: `content` and its `clockins` are optional, and `period.date_start` and
+  `period.date_end` are `string | null`, as for some request types they are.
+- `webhooks.deliveries.get`: `processed_at` is `string | null` while a delivery is pending, and
+  `payload` is optional.
+- `webhooks.list`, `get`, `create`, `update` and `rotateSecret`: `title` and `contact_email` are
+  `string | null`, as an endpoint may be saved without them. `webhooks.deliveries.list` and `get`:
+  `webhook_id` is `number | null` once the endpoint is deleted, and so is `response_status` before
+  the first attempt and when the endpoint gave no answer.
+
+No type is renamed or removed.
+
+### Changed in this package
+
+- `userAgent` no longer replaces this package's User-Agent: a request carries yours followed by
+  `clockster-typescript/<version>`, as `acme-hr/1.4 clockster-typescript/0.16.0`. A blank one is
+  ignored. Nothing to change in your code; our request log now names both.
+
+### Changed in the API
+
+Reaches you whether or not you update this package.
+
+- Nothing the API answers changes; the document describes it anew. Each shape answered in several
+  places — 38 in all, from `Location` to `WebhookDelivery` — is named once in `components` and
+  referred to wherever it stands, through `oneOf` with `null` where the field may be null. A client
+  generated from it gets one type per entity rather than one per place.
+- The document now says what the API already answered: payslip amounts (`ctc`, `loan_repaid` and a
+  line's `value`) and a task's `kpi_plan` and `kpi_fact` are decimals; a leave's `start`, `end` and
+  `timezone` are `null` on `GET /schedules/{id}`, as on `POST /schedules`; and `period.date_start`
+  and `period.date_end` may be `null` on `GET /user-requests/{id}`, as on `GET /user-requests`.
+- So it does for webhooks: an endpoint saved without a `title` or `contact_email` answers `null`
+  for it; a delivery's `processed_at` is `null` while it is pending, its `response_status` before
+  the first attempt and when the endpoint gave no answer, and its `webhook_id` once the endpoint is
+  deleted.
+- A card and its listing share one shape, which admits what either answers: `meta.path` is
+  optional, as the listings of tasks, checklists and payslips answer none; on
+  `GET /user-requests/{id}`, `content` and its `clockins` are optional, and the listing's `user`,
+  `author`, `content.amount` and `content.currency_id` are described; and `payload` is optional on
+  `GET /webhooks/deliveries/{id}`.
+- A location, department or user filter inside another answer is described by its own shape, whose
+  `managers` is optional: absent there, as it always was.
+
+### New
+
+- A type for each of those shapes, exported beside the operation types: `Employee`,
+  `EmployeeMeta` and `EmployeeIdentity`; `Location`, `Department`, `Position`, `UserFilter`,
+  `PermissionTemplate` and `EntityRef`; `Document`, `DocumentSigner`, `LaborContract` and
+  `Attachment`; `Task` and `TaskItem`; `Checklist`, `ChecklistItem`, `ChecklistManager`,
+  `ChecklistIssue` and `ChecklistComment`; `Schedule` and `ScheduleShift`; `SingleAdjustment` and
+  `PayslipLine`; `UserRequest`; `WebhookEndpoint`, `WebhookHealth` and `WebhookDelivery`. Write
+  `Location` rather than `GetCompanyV3LocationsByIdResponse['data']`.
+- `managers`, optional, on every `Location`, `Department` and `UserFilter`; it is filled where
+  `include=managers` is asked for, on their own listings and cards.
+- The listing's `user`, `author`, `content.amount` and `content.currency_id`, optional, on
+  `userRequests.get`.
+
 ## 0.15.0
 
 ### May break your build (types only)
