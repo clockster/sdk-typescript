@@ -3893,7 +3893,7 @@ export type PostCompanyV3UsersUpsertData = {
              */
             date_hire?: string | null;
             /**
-             * The day they leave or left, `YYYY-MM-DD`. Filled in for you on a dismissal that does not carry one.
+             * The day they leave or left, `YYYY-MM-DD`. Filled in for you on a dismissal that does not carry one. The night after it passes they are dismissed, so giving an admin a new one needs `access:write`.
              */
             date_leave?: string | null;
             /**
@@ -3921,7 +3921,7 @@ export type PostCompanyV3UsersUpsertData = {
              */
             responsibility?: string | null;
             /**
-             * The location they are filed under, by id. Required on an item that may create someone — everybody belongs somewhere.
+             * The location they are filed under, by id. Required on an item that may create someone — everybody belongs somewhere. An admin manages the location they are moved to, so moving one needs `access:write`.
              */
             location_id?: number;
             /**
