@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.16.1
+
+No type or method changes: the documentation this package carries says what the API now does.
+
+### Changed in the API
+
+Reaches you whether or not you update this package.
+
+- `GET /webhooks` and `GET /webhooks/{id}` answer an endpoint's `secret` in full only to a key
+  that may also replace it, `webhooks:write` or `full`; any other key gets `****` and its last
+  four characters, enough to tell which secret is current. `POST /webhooks` and
+  `POST /webhooks/{id}/secret` still answer it in full: keep it from there, or read it with such
+  a key.
+- `POST /users/upsert` needs `access:write` beside `users:write` (`full` covers both) to move an
+  admin to another `location_id`, which adds it to what they manage, or to give an admin a new
+  `date_leave`, which dismisses them the night after it passes. Neither needs it for an employee,
+  and resending the location and leaving date a person already has, or clearing `date_leave`,
+  never does. Without it the call answers `403` `insufficient_scope` naming the field, and nothing
+  of the batch is written.
+- `POST /users/dismiss` naming an admin needs `access:write` too; without it the call answers
+  `403` `insufficient_scope` and nobody of the batch is dismissed.
+- `DELETE /departments/{id}` removes the auto-schedulers configured for the department; the
+  shifts they already built stay in the schedule.
+- Every key expires, at most a year after it is issued, and its company is mailed 30 and 7 days
+  before. A key issued without an expiry is given one a year ahead. An expired key answers `401`.
+
 ## 0.16.0
 
 ### May break your build (types only)
