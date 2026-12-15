@@ -1,5 +1,74 @@
 # Changelog
 
+## 1.0.0
+
+The first stable release: from here on this package follows semantic versioning, as
+[Compatibility](README.md#compatibility) sets out.
+
+### Changed in this package
+
+- 1.0.0 and a compatibility policy: within 1.x nothing you call or name is removed and no type
+  narrows, and a type renamed in a later 1.x keeps its old name as a deprecated alias until 2.0.
+  Requests are still not retried unless you pass a retrying `fetch`.
+- No exported name is renamed or removed: everything 0.16.1 exports is still exported under the
+  same name, so there is no deprecated alias to list.
+- `tasks.delete({ path: { id } })` deletes a task.
+- `WebhooksEvent` types an event name: one of the names this version knows, which autocomplete
+  and narrow in a `switch`, or any other string, so an event the API adds later still type-checks
+  and passes through as sent. It types `events` on `webhooks.create`, `webhooks.update` and
+  `webhooks.deliveries.list`, `WebhookEndpoint.events`, `WebhookDelivery.event`, the answer of
+  `webhooks.events.list`, and `event` on what `verifyWebhook` returns. `events` used to take only
+  the names this version knew; a `string` now compiles there too.
+- A type for each shape the API now names, exported beside the operation types:
+  `AttendanceRecord` and `AttendanceOutcome`; `Company`; `EmployeeRef` and `DismissalReason`;
+  `DocumentSignature` and `UploadedFile`; `Payslip`, `PayslipPeriod` and `PayslipSalary`;
+  `TimesheetDay`, `TimesheetPlan`, `TimesheetPlanShift`, `TimesheetActual`,
+  `TimesheetActualShift`, `TimesheetVariance` and `TimesheetPageMeta`; `UserRequestPeriod` and
+  `UserRequestApprover`; `WebhookAuth`. Write `Payslip` rather than
+  `GetCompanyV3PayrollPayslipsResponse['data'][number]`, which still resolves to it.
+- The new parameters and fields are typed: `updated_since` on `attendance.list` and a mark's
+  `created_at`, the `Idempotency-Key` header of `checklists.create` and `files.upload`, and
+  `include: ['approvers']` with `approvers` on `userRequests.list` and `userRequests.get`.
+- May break your build (types only): a field the API can answer as null reads as `T | null`, so
+  code that hands it on as a `string` or `number` no longer compiles until it handles the null:
+  - `Employee`: `last_name`, `email`, `gender`, `national_id`, `employment`, `timezone`,
+    `date_birth` and `date_hire`; `EmployeeMeta`: `birth_place` and `marital_status`;
+    `last_name` on `EmployeeShort`, `EmployeeIdentity` and `ChecklistManager`.
+  - `Document`: `user_id`, `author_id`, `name` and `updated_at`; `LaborContract.established_post`.
+  - `Task`: `due_date`, `time_start`, `time_end` and `timezone`; `TaskItem.order`.
+  - `ScheduleShift`: `start` and `end`.
+  - `Payslip`: `author_id`, `take_home`, `ctc`, `updated_at` and `period.month`.
+  - `TimesheetPlan`: `timezone`, `start` and `end`; `TimesheetPlanShift`: `start` and `end`;
+    `TimesheetActualShift`: `in` and `out`.
+  - `created_at` and `updated_at` of `Location`, `Department` and `Position`.
+  - An attendance row's `user`, which may be `null` as well as absent.
+- May break your build (types only): `UserRequest.id` is a `number`, not a `string`.
+  `UserRequest.content` and `WebhookDelivery.payload` are `{ [key: string]: unknown }`, where
+  `content.type`, `clockins`, `amount` and `currency_id` were typed: narrow a value before using
+  it, as `typeof content.type === 'string'`.
+
+### Changed in the API
+
+Reaches you whether or not you update this package.
+
+- `updated_since` keeps its offset on every listing: `2026-12-01T10:00:00+05:00` now matches from 05:00 UTC,
+  where the offset used to be dropped. Users, locations, departments, positions and user filters now include the
+  rows changed in the very second you send, as the other listings already did.
+- `GET /attendance` takes `updated_since` and answers each mark's `created_at`, which is null for marks made
+  before 13 December 2026. Polling does not see a deleted manual mark.
+- `DELETE /tasks/{id}` deletes a task and sends `task.deleted`. A task that a request or a checklist issue owns
+  answers 409 `task_flow_owned`. A key with `tasks:write` may delete tasks.
+- `POST /checklists` and `POST /files` take an `Idempotency-Key`. Sending the same key with other fields, or with
+  another file, answers 409 `idempotency_key_reused`, as on the other writes that take the header.
+- `GET /user-requests` and `GET /user-requests/{id}` take `include=approvers`: who decides on the request, in
+  order, with each decision's `status` and `decided_at`.
+- Fields the API can answer as null are typed as nullable: the optional fields of an employee and their meta, a
+  document's person, author and name, a task's dates and times, a payslip's totals, a timesheet's times, and the
+  timestamps of locations, departments and positions. `UserRequest.id` is an integer. `UserRequest.content` and
+  `WebhookDelivery.payload` are objects with any keys.
+- `Employee.location` is null, not an object of nulls, for someone with no location, and an attendance row's
+  `user` is null for a dismissed employee.
+
 ## 0.16.1
 
 No type or method changes: the documentation this package carries says what the API now does.

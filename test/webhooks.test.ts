@@ -31,6 +31,15 @@ test('accepts the raw body as bytes', () => {
   assert.equal(verifyWebhook({ ...rest, body: Buffer.from(body, 'utf8') }).event, 'task.completed');
 });
 
+test('returns an event name this version does not know as sent', () => {
+  const timestamp = new Date().toISOString();
+  const body = JSON.stringify({ id: 2, event: 'shift.created', occurred_at: timestamp, data: {} });
+
+  const name: string = verifyWebhook(delivery({ body, timestamp })).event;
+
+  assert.equal(name, 'shift.created');
+});
+
 test('refuses a body altered after signing', () => {
   const sent = delivery();
 

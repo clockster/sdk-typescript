@@ -1,6 +1,6 @@
 {
   "name": "@clockster/sdk",
-  "version": "0.16.1",
+  "version": "1.0.0",
   "description": "Official TypeScript SDK for the Clockster Company API",
   "license": "MIT",
   "author": "Clockster Pte. Ltd.",
@@ -44,7 +44,7 @@
   ],
   "scripts": {
     "spec": "node scripts/sync-spec.mjs",
-    "generate": "openapi-ts",
+    "generate": "openapi-ts && node scripts/generate-deprecated.ts",
     "build": "tsc --project tsconfig.build.json",
     "typecheck": "tsc --noEmit",
     "test": "node --test",

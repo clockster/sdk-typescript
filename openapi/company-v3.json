@@ -3,7 +3,7 @@
   "info": {
     "title": "Clockster Company API",
     "version": "3.0.0",
-    "description": "A server-to-server API for reading and writing your company's employees, structure,\nschedules, attendance, tasks and documents. It is what an HR system, a payroll system or a\nturnstile of your own talks to.\n\nA key authenticates a company. There is no per-user identity here, so everything a call can\nsee and change belongs to the company holding the key, and another company's id answers\n`404` rather than `403` — you cannot learn that it exists.\n\n## Quickstart\n\nA first integration usually goes in this order, because each step needs the one before it.\n\n**1. Confirm the key.** `GET /me` answers the company it belongs to and changes nothing.\n\n**2. Write the structure.** `POST /locations/upsert`, then `/departments/upsert` and\n`/positions/upsert` if you use them. Send each row with the `external_id` your own system\nknows it by. Read the ids back out of the answer — an employee is filed against a location\nby id.\n\n**3. Write the roster.** `POST /users/upsert`, up to 100 people a call. `first_name` and\n`location_id` are the minimum for someone new; send `external_id` on every person so the\nnext sync updates rather than duplicates. Somebody added in the web application has no key\nyet: name them once by `id`, with your `external_id` beside it, and the key is theirs.\n\n**4. Say who works when.** `POST /schedules` takes a list, each item a kind of day, the\ndates it falls on and the people it is for.\n\n**5. Read what happened.** `GET /timesheets?date_from=…&date_to=…` answers one row per\nperson per day: what was planned, and with `include=actual,variance` what was recorded and\nhow the two differ. `GET /attendance` answers the raw clock-ins instead.\n\n**6. Stop polling.** Create a webhook endpoint and subscribe to the events you care about;\nre-read on the event rather than on a timer.\n\nFrom then on a sync is `updated_since` plus the cursor: ask for what changed, page through\nit, remember the instant you asked at.\n\n## SDK\n\n| Language | Package | Install |\n| --- | --- | --- |\n| TypeScript, Node | [`@clockster/sdk`](https://www.npmjs.com/package/@clockster/sdk) | `npm install @clockster/sdk` |\n| Python | [`clockster`](https://pypi.org/project/clockster/) | `pip install clockster` |\n| Go | [`github.com/clockster/sdk-go`](https://pkg.go.dev/github.com/clockster/sdk-go) | `go get github.com/clockster/sdk-go` |\n| PHP | [`clockster/sdk`](https://packagist.org/packages/clockster/sdk) | `composer require clockster/sdk` |\n\nAll four are typed from this document and generated from it, so an operation is called the\nsame thing in each. Sources and issues:\n[sdk-typescript](https://github.com/clockster/sdk-typescript),\n[sdk-python](https://github.com/clockster/sdk-python),\n[sdk-go](https://github.com/clockster/sdk-go),\n[sdk-php](https://github.com/clockster/sdk-php).\n\nNone of them carries a dependency worth the name: TypeScript and Go have none at all,\nPython has `httpx`, PHP has curl. Each answers what its own language reads most plainly —\nobjects, dictionaries described by `TypedDict`s, structs, arrays described by array shapes\n— and each walks a cursor-paged listing the way that language walks anything. The Python\nclient mirrors every operation both blocking and awaited.\n\n**Your language is not on the list.** This document is public and machine-readable, so a\nclient for any language is one command away, and it will be as complete as the list above —\nthe published package is generated from this same file.\n\n```\nnpx @hey-api/openapi-ts -i https://api.clockster.com/openapi/v3.json -o ./clockster\n```\n\nOther generators read it as well; `openapi-generator` is the usual one outside JavaScript.\n\n**Worked examples** live beside each package, in its `examples` directory: a roster sync\nin, a timesheet export out. Google Sheets is there too, beside the\n[TypeScript one](https://github.com/clockster/sdk-typescript/tree/main/examples) — a\nspreadsheet that fills itself from your roster and timesheets, and does not use the package\nat all, since Apps Script has no npm, so it is this API over `UrlFetchApp`.\n\n**Versions.** Each SDK follows its own semver, unrelated to the version of this API and to\nthe others'. A new API version is a major release of a package rather than a second package.\n\n## AI agents (MCP)\n\nThis API is also served to AI agents as an MCP server, at\n`https://api.clockster.com/company/mcp` over Streamable HTTP. A client that can send a bearer\ntoken connects with a company API key — Claude Code, Cursor, or an agent of your own built on\nan MCP SDK. A web chat client such as claude.ai or ChatGPT signs in over OAuth instead: it\nsends an administrator to a consent screen in the web application, and approving issues it an\nAPI key with the scopes chosen there, listed and revocable beside your other keys. That key\nworks only through the MCP server: called on these paths directly, it answers `403`.\n\n```\nclaude mcp add --transport http clockster https://api.clockster.com/company/mcp \\\n  --header \"Authorization: Bearer <your key>\"\n```\n\nEach operation of this document is one tool, named after it: `users_index`,\n`timesheets_index`, `users_upsert`. Its arguments are the operation's parameters, plus\n`body` carrying the request body of a write, and its result is the operation's JSON body, so\neverything this document says about cursors, filters and errors holds for the agent too.\n\n**The key's scopes decide what the agent sees.** A key holding only `:read` scopes gets no\ntool that writes. Give the agent a key of its own with the sections it needs: its calls are\nthen attributed to it in the request log, and revoking the key disconnects it alone.\n\n**Writes are real, and marked.** Upserts, dismissals and deletes are marked destructive, so\nthe client asks the person before running one. Uploading a file, changing webhooks and\nsetting what a person may do — their role, permission template and managed scope — are not\navailable to agents, whatever the key holds. A create that takes an `Idempotency-Key` gets one derived from the\ncall, so a client retrying after a timeout does not write twice. An identical call within 24\nhours is answered with the first result and says so; its `idempotency_key` argument sets a\ndeliberate repeat apart.\n\n**Differences.** A list answers 20 rows unless the agent asks for more, and the agent's calls\nhave a rate limit of their own, described under Rate limits.\n\n## Making a request\n\nEvery path below is appended to:\n\n```\nhttps://api.clockster.com/company/v3/\n```\n\nThe key is issued in the web application, under the API section, and goes on every request\nas a bearer credential:\n\n```\nAuthorization: Bearer {ACCESS-TOKEN}\n```\n\nA missing, revoked or expired key answers `401` from that request onward. Issue a new one\nin the same place; there is no call here that mints one.\n\nA key has full access, or read or write access per section, and each operation below names\nthe scope it needs; `write` includes `read`. A call outside the key's scopes answers `403`\nwith `insufficient_scope`.\n\nBodies are JSON, and `Content-Type: application/json` is required on any request that\ncarries one. The single exception is `POST /files`, which takes `multipart/form-data`\nbecause it carries bytes. Responses are JSON throughout.\n\n## Pagination\n\nListings page on a cursor rather than a page number. Read `meta.next_cursor` and send it\nback as `cursor`; a null one means you have reached the end. `per_page` sets the size, up\nto 100.\n\nA cursor encodes a position in a fixed ordering, so nothing is repeated or skipped while\nthe data is being written to underneath you — which a page number cannot promise. One\nissued under a different ordering is refused rather than silently restarting the list, and\nthe refusal names the ordering that was expected.\n\nChanging the filters mid-walk is not refused and not meaningful: start again from the\nfirst page when you change them.\n\nThere is no total count. Ask for the next page until there is no cursor.\n\n## Filtering\n\nFilters that take a list match any of the values in it, and separate filters all have to\nhold: `?locations=1,2&positions=7` means \"at location 1 or 2, and holding position 7\".\nRepeating the parameter (`locations[]=1&locations[]=2`) means the same thing.\n\nEvery list has a cap, stated on the parameter — 100 ids on most of them. A filter only\never narrows within your own company, so it cannot be used to find out what another one\nholds.\n\n**`updated_since` is how a sync stays cheap.** It takes an instant and answers only rows\nchanged at or after it. Keep the time you asked at, not the time you finished, and overlap\nby a minute on the next call.\n\nThere is no sort parameter: each listing has one fixed ordering, oldest first — by `id`,\nor by the moment of the mark on `GET /attendance`.\n\nOldest first is what lets one walk finish the job: rows written while you are paging are\nappended ahead of the cursor and come back in the same pass. It also means a first call\nlands on the oldest row there is, which on a long-lived company is years back. When you\nwant recent activity rather than all of it, that is what `updated_since` is for.\n\n## Choosing what comes back\n\nA response carries its own fields always. Related objects are loaded only when `include`\nnames them, comma-separated: `?include=location,department`. What each endpoint accepts is\nlisted on that endpoint, and a name it does not accept is refused rather than ignored.\n\n**A key that was not asked for is absent, never null.** `null` means the value is known to\nbe empty; an absent key means you did not ask. Code that treats the two the same will\neventually record somebody's department as having been cleared.\n\n## Writing\n\nEvery write takes a list, and most are keyed on ids you own: send items carrying an\n`external_id` — a key from your own system that we never generate — and each one creates or\nupdates depending on whether that key is already known here. The answer says which happened,\nper item, in the order sent. Up to 100 items a call.\n\n**A batch is all or nothing.** One unacceptable item refuses the whole request before\nanything is written, so a `422` means none of it landed and you are never left guessing\nwhich half applied.\n\n**A resend of a keyed write is safe** and is the intended way to recover from a timeout or\na failure of any kind: whatever landed the first time matches its key and is updated rather\nthan duplicated.\n\n**An omitted field keeps its stored value.** Send a field as `null` to clear it.\n\nThree writes carry no key of your own. `POST /attendance` takes up to 100 marks and drops one\nit already holds, so a resend cannot double somebody's day. `POST /schedules` takes 25 and\n`POST /payroll/single-adjustments` 100, and neither has anything to match on — read the\nanswer rather than sending it again blind.\n\n## Rate limits\n\n100 requests a minute, counted against the company and shared by all of its keys. Each\nversion of this API has a budget of its own, so reading one does not spend the other's.\nOver the limit answers `429` until the window rolls over.\n\nCalls an AI agent makes through the MCP server have a further 100 a minute of their own, so\nan agent cannot spend your integrations' budget. A tool result carries no headers: over\nthat limit the error body holds `error.retry_after`, the seconds to wait.\n\n| Header | Sent on | Meaning |\n| --- | --- | --- |\n| `X-RateLimit-Limit` | every response | Requests allowed in the window. |\n| `X-RateLimit-Remaining` | every response | Requests left. Slow down as it nears zero rather than waiting for the refusal. |\n| `Retry-After` | `429` | Seconds to wait before trying again. |\n| `X-RateLimit-Reset` | `429` | Unix timestamp at which the window rolls over. |\n\n## Retries and failures\n\n**Retry a `429` and a `5xx`; do not retry a `4xx`.** A refusal we cannot fix by being asked\nagain is a refusal — retrying it burns your rate limit and changes nothing. On a `429`,\n`Retry-After` says how long to wait.\n\nBack off between attempts rather than retrying immediately, and give up after a handful.\n\n**A request that times out with no answer is unknown, not failed** — it may have been\napplied. Send it again: a keyed batch converges on what you meant rather than doubling\nanything, and `POST /attendance` drops a mark it already holds for the same person, moment\nand direction.\n\n**Where there is no such key, send an `Idempotency-Key`.** Five writes create something with\nnothing to match a second attempt against — a rota, a one-off payroll adjustment, a webhook\nendpoint, a rotated secret, a delivery sent again. Choose a value per attempt, send it in\nthat header, and a retry carrying the same one is answered with the first result rather than\nperformed again. The answer to a replay says so with `Idempotency-Replayed: true`.\n\nA key is remembered for 24 hours and belongs to the request it was first used for: sending it\nwith a different body answers `409` and `idempotency_key_reused` rather than handing you\nsomebody else's result. While the first request is still running, a second carrying the same\nkey answers `409` and `idempotency_key_in_flight` — wait rather than retry. A refusal is not\nremembered, so a key may be reused once its body is fixed.\n\nThe header is optional, and unnecessary on everything keyed on an `external_id`.\n\n## Dates and times\n\nInstants are ISO 8601 with an offset, and that is how they are answered:\n`2026-03-02T09:00:00+05:00`. Where you write one — the `datetime` of a clock-in — the\noffset is required, because the mark's own zone is read off it.\n\nPlain dates are `YYYY-MM-DD` and carry no time or zone: a date of birth, a contract's\nexpiry, the day a shift falls on. The day somebody worked means the same thing to them\nwherever the reader is.\n\nClock times are `HH:MM:SS`, read in the timezone stated beside them. A shift that starts at\n09:00 starts at 09:00 locally, whatever the offset is that week.\n\nDurations are seconds.\n\n## Numbers\n\nMoney and other decimal amounts are answered as JSON numbers rounded to two places. JSON\nnumbers carry no scale, so a whole amount arrives as `1500` rather than `1500.00` — it is\nthe same number. Do not accumulate them in binary floating point.\n\nIds are integers. Anything that looks like a number but is a label — an employee code, a\nnational id — is a string, and a leading zero in it is part of the value.\n\nField names are `snake_case` throughout, in both directions.\n\n## Keeping the key safe\n\nA key reaches the whole company within its scopes: the roster, attendance, payslips,\ndocuments. Treat it as you would a password.\n\n**It belongs on a server you control.** Do not ship it in a mobile app, a browser page or\nanything else a user can read, and do not commit it.\n\n**Give each system a key of its own, with only the scopes it needs.** A company may hold up\nto ten. Revoking one cuts off that system alone, and the request log in the web application\nsays which key made each call.\n\n**The plaintext is shown once, when the key is issued.** To replace a key without a cutover,\nissue the new one, move the system over, then revoke the old one; a revoked key answers\n`401` from its next request.\n\n## Compatibility\n\nThe document at `https://api.clockster.com/openapi/v3.json` is this API's contract, built\nfrom the deployment that answers it. Point a client generator at it rather than writing one\nby hand.\n\n**New fields may be added to any response at any time, and are not a breaking change.**\nIgnore keys you do not recognise; do not fail on them. New optional parameters and new\nendpoints arrive the same way.\n\nAn `operationId` never changes once published, and neither does the meaning of an existing\nfield. A change that would break a caller gets a new version of the whole surface, side by\nside with this one, rather than being applied underneath you. V2 remains available and is\ndocumented beside this.\n\n## Getting help\n\nWrite to `info@clockster.com` with what you called, what you expected and what came back.\nInclude the `error.request_id` from the response — every refusal carries one, and it is how\nwe find the request in our logs.\n\nRequests made with your key are also readable in the web application, under the API\nsection: the path, the status and the body that was sent."
+    "description": "A server-to-server API for reading and writing your company's employees, structure,\nschedules, attendance, tasks and documents. It is what an HR system, a payroll system or a\nturnstile of your own talks to.\n\nA key authenticates a company. There is no per-user identity here, so everything a call can\nsee and change belongs to the company holding the key, and another company's id answers\n`404` rather than `403` — you cannot learn that it exists.\n\n## Quickstart\n\nA first integration usually goes in this order, because each step needs the one before it.\n\n**1. Confirm the key.** `GET /me` answers the company it belongs to and changes nothing.\n\n**2. Write the structure.** `POST /locations/upsert`, then `/departments/upsert` and\n`/positions/upsert` if you use them. Send each row with the `external_id` your own system\nknows it by. Read the ids back out of the answer — an employee is filed against a location\nby id.\n\n**3. Write the roster.** `POST /users/upsert`, up to 100 people a call. `first_name` and\n`location_id` are the minimum for someone new; send `external_id` on every person so the\nnext sync updates rather than duplicates. Somebody added in the web application has no key\nyet: name them once by `id`, with your `external_id` beside it, and the key is theirs.\n\n**4. Say who works when.** `POST /schedules` takes a list, each item a kind of day, the\ndates it falls on and the people it is for.\n\n**5. Read what happened.** `GET /timesheets?date_from=…&date_to=…` answers one row per\nperson per day: what was planned, and with `include=actual,variance` what was recorded and\nhow the two differ. `GET /attendance` answers the raw clock-ins instead.\n\n**6. Stop polling.** Create a webhook endpoint and subscribe to the events you care about;\nre-read on the event rather than on a timer.\n\nFrom then on a sync is `updated_since` plus the cursor: ask for what changed, page through\nit, remember the instant you asked at.\n\n## SDK\n\n| Language | Package | Install |\n| --- | --- | --- |\n| TypeScript, Node | [`@clockster/sdk`](https://www.npmjs.com/package/@clockster/sdk) | `npm install @clockster/sdk` |\n| Python | [`clockster`](https://pypi.org/project/clockster/) | `pip install clockster` |\n| Go | [`github.com/clockster/sdk-go`](https://pkg.go.dev/github.com/clockster/sdk-go) | `go get github.com/clockster/sdk-go` |\n| PHP | [`clockster/sdk`](https://packagist.org/packages/clockster/sdk) | `composer require clockster/sdk` |\n\nAll four are typed from this document and generated from it, so an operation is called the\nsame thing in each. Sources and issues:\n[sdk-typescript](https://github.com/clockster/sdk-typescript),\n[sdk-python](https://github.com/clockster/sdk-python),\n[sdk-go](https://github.com/clockster/sdk-go),\n[sdk-php](https://github.com/clockster/sdk-php).\n\nNone of them carries a dependency worth the name: TypeScript and Go have none at all,\nPython has `httpx`, PHP has curl. Each answers what its own language reads most plainly —\nobjects, dictionaries described by `TypedDict`s, structs, arrays described by array shapes\n— and each walks a cursor-paged listing the way that language walks anything. The Python\nclient mirrors every operation both blocking and awaited.\n\n**Your language is not on the list.** This document is public and machine-readable, so a\nclient for any language is one command away, and it will be as complete as the list above —\nthe published package is generated from this same file.\n\n```\nnpx @hey-api/openapi-ts -i https://api.clockster.com/openapi/v3.json -o ./clockster\n```\n\nOther generators read it as well; `openapi-generator` is the usual one outside JavaScript.\n\n**Worked examples** live beside each package, in its `examples` directory: a roster sync\nin, a timesheet export out. Google Sheets is there too, beside the\n[TypeScript one](https://github.com/clockster/sdk-typescript/tree/main/examples) — a\nspreadsheet that fills itself from your roster and timesheets, and does not use the package\nat all, since Apps Script has no npm, so it is this API over `UrlFetchApp`.\n\n**Versions.** Each SDK follows its own semver, unrelated to the version of this API and to\nthe others'. A new API version is a major release of a package rather than a second package.\n\n## AI agents (MCP)\n\nThis API is also served to AI agents as an MCP server, at\n`https://api.clockster.com/company/mcp` over Streamable HTTP. A client that can send a bearer\ntoken connects with a company API key — Claude Code, Cursor, or an agent of your own built on\nan MCP SDK. A web chat client such as claude.ai or ChatGPT signs in over OAuth instead: it\nsends an administrator to a consent screen in the web application, and approving issues it an\nAPI key with the scopes chosen there, listed and revocable beside your other keys. That key\nworks only through the MCP server: called on these paths directly, it answers `403`.\n\n```\nclaude mcp add --transport http clockster https://api.clockster.com/company/mcp \\\n  --header \"Authorization: Bearer <your key>\"\n```\n\nEach operation of this document is one tool, named after it: `users_index`,\n`timesheets_index`, `users_upsert`. Its arguments are the operation's parameters, plus\n`body` carrying the request body of a write, and its result is the operation's JSON body, so\neverything this document says about cursors, filters and errors holds for the agent too.\n\n**The key's scopes decide what the agent sees.** A key holding only `:read` scopes gets no\ntool that writes. Give the agent a key of its own with the sections it needs: its calls are\nthen attributed to it in the request log, and revoking the key disconnects it alone.\n\n**Writes are real, and marked.** Upserts, dismissals and deletes are marked destructive, so\nthe client asks the person before running one. Uploading a file, changing webhooks and\nsetting what a person may do — their role, permission template and managed scope — are not\navailable to agents, whatever the key holds. A create that takes an `Idempotency-Key` gets one derived from the\ncall, so a client retrying after a timeout does not write twice. An identical call within 24\nhours is answered with the first result and says so; its `idempotency_key` argument sets a\ndeliberate repeat apart.\n\n**Differences.** A list answers 20 rows unless the agent asks for more, and the agent's calls\nhave a rate limit of their own, described under Rate limits.\n\n## Making a request\n\nEvery path below is appended to:\n\n```\nhttps://api.clockster.com/company/v3/\n```\n\nThe key is issued in the web application, under the API section, and goes on every request\nas a bearer credential:\n\n```\nAuthorization: Bearer {ACCESS-TOKEN}\n```\n\nA missing, revoked or expired key answers `401` from that request onward. Issue a new one\nin the same place; there is no call here that mints one.\n\nA key has full access, or read or write access per section, and each operation below names\nthe scope it needs; `write` includes `read`. A call outside the key's scopes answers `403`\nwith `insufficient_scope`.\n\nBodies are JSON, and `Content-Type: application/json` is required on any request that\ncarries one. The single exception is `POST /files`, which takes `multipart/form-data`\nbecause it carries bytes. Responses are JSON throughout.\n\n## Pagination\n\nListings page on a cursor rather than a page number. Read `meta.next_cursor` and send it\nback as `cursor`; a null one means you have reached the end. `per_page` sets the size, up\nto 100.\n\nA cursor encodes a position in a fixed ordering, so nothing is repeated or skipped while\nthe data is being written to underneath you — which a page number cannot promise. One\nissued under a different ordering is refused rather than silently restarting the list, and\nthe refusal names the ordering that was expected.\n\nChanging the filters mid-walk is not refused and not meaningful: start again from the\nfirst page when you change them.\n\nThere is no total count. Ask for the next page until there is no cursor.\n\n## Filtering\n\nFilters that take a list match any of the values in it, and separate filters all have to\nhold: `?locations=1,2&positions=7` means \"at location 1 or 2, and holding position 7\".\nRepeating the parameter (`locations[]=1&locations[]=2`) means the same thing.\n\nEvery list has a cap, stated on the parameter — 100 ids on most of them. A filter only\never narrows within your own company, so it cannot be used to find out what another one\nholds.\n\n**`updated_since` is how a sync stays cheap.** It takes an instant and answers only rows\nchanged at or after it. Keep the time you asked at, not the time you finished, and overlap\nby a minute on the next call.\n\nThere is no sort parameter: each listing has one fixed ordering, oldest first — by `id`,\nor by the moment of the mark on `GET /attendance`.\n\nOldest first is what lets one walk finish the job: rows written while you are paging are\nappended ahead of the cursor and come back in the same pass. It also means a first call\nlands on the oldest row there is, which on a long-lived company is years back. When you\nwant recent activity rather than all of it, that is what `updated_since` is for.\n\n## Choosing what comes back\n\nA response carries its own fields always. Related objects are loaded only when `include`\nnames them, comma-separated: `?include=location,department`. What each endpoint accepts is\nlisted on that endpoint, and a name it does not accept is refused rather than ignored.\n\n**A key that was not asked for is absent, never null.** `null` means the value is known to\nbe empty; an absent key means you did not ask. Code that treats the two the same will\neventually record somebody's department as having been cleared.\n\n## Writing\n\nEvery write takes a list, and most are keyed on ids you own: send items carrying an\n`external_id` — a key from your own system that we never generate — and each one creates or\nupdates depending on whether that key is already known here. The answer says which happened,\nper item, in the order sent. Up to 100 items a call.\n\n**A batch is all or nothing.** One unacceptable item refuses the whole request before\nanything is written, so a `422` means none of it landed and you are never left guessing\nwhich half applied.\n\n**A resend of a keyed write is safe** and is the intended way to recover from a timeout or\na failure of any kind: whatever landed the first time matches its key and is updated rather\nthan duplicated.\n\n**An omitted field keeps its stored value.** Send a field as `null` to clear it.\n\nThree writes carry no key of your own. `POST /attendance` takes up to 100 marks and drops one\nit already holds, so a resend cannot double somebody's day. `POST /schedules` takes 25 and\n`POST /payroll/single-adjustments` 100, and neither has anything to match on — read the\nanswer rather than sending it again blind.\n\n## Rate limits\n\n100 requests a minute, counted against the company and shared by all of its keys. Each\nversion of this API has a budget of its own, so reading one does not spend the other's.\nOver the limit answers `429` until the window rolls over.\n\nCalls an AI agent makes through the MCP server have a further 100 a minute of their own, so\nan agent cannot spend your integrations' budget. A tool result carries no headers: over\nthat limit the error body holds `error.retry_after`, the seconds to wait.\n\n| Header | Sent on | Meaning |\n| --- | --- | --- |\n| `X-RateLimit-Limit` | every response | Requests allowed in the window. |\n| `X-RateLimit-Remaining` | every response | Requests left. Slow down as it nears zero rather than waiting for the refusal. |\n| `Retry-After` | `429` | Seconds to wait before trying again. |\n| `X-RateLimit-Reset` | `429` | Unix timestamp at which the window rolls over. |\n\n## Retries and failures\n\n**Retry a `429` and a `5xx`; do not retry a `4xx`.** A refusal we cannot fix by being asked\nagain is a refusal — retrying it burns your rate limit and changes nothing. On a `429`,\n`Retry-After` says how long to wait.\n\nBack off between attempts rather than retrying immediately, and give up after a handful.\n\n**A request that times out with no answer is unknown, not failed** — it may have been\napplied. Send it again: a keyed batch converges on what you meant rather than doubling\nanything, and `POST /attendance` drops a mark it already holds for the same person, moment\nand direction.\n\n**Where there is no such key, send an `Idempotency-Key`.** Six writes create something with\nnothing to match a second attempt against — a rota, a one-off payroll adjustment, an\nuploaded file, a webhook endpoint, a rotated secret, a delivery sent again. Choose a value\nper attempt, send it in that header, and a retry carrying the same one is answered with the\nfirst result rather than performed again. The answer to a replay says so with\n`Idempotency-Replayed: true`. Creating checklists takes one too, so a retry is answered\n`created` as the first attempt was, not `exists`.\n\nA key is remembered for 24 hours and belongs to the request it was first used for: sending it\nwith a different body answers `409` and `idempotency_key_reused` rather than handing you\nsomebody else's result. While the first request is still running, a second carrying the same\nkey answers `409` and `idempotency_key_in_flight` — wait rather than retry. A refusal is not\nremembered, so a key may be reused once its body is fixed.\n\nThe header is optional, and unnecessary on the upserts, which are keyed on an `external_id`.\n\n## Dates and times\n\nInstants are ISO 8601 with an offset, and that is how they are answered:\n`2026-03-02T09:00:00+05:00`. Where you write one — the `datetime` of a clock-in — the\noffset is required, because the mark's own zone is read off it.\n\nPlain dates are `YYYY-MM-DD` and carry no time or zone: a date of birth, a contract's\nexpiry, the day a shift falls on. The day somebody worked means the same thing to them\nwherever the reader is.\n\nClock times are `HH:MM:SS`, read in the timezone stated beside them. A shift that starts at\n09:00 starts at 09:00 locally, whatever the offset is that week.\n\nDurations are seconds.\n\n## Numbers\n\nMoney and other decimal amounts are answered as JSON numbers rounded to two places. JSON\nnumbers carry no scale, so a whole amount arrives as `1500` rather than `1500.00` — it is\nthe same number. Do not accumulate them in binary floating point.\n\nIds are integers. Anything that looks like a number but is a label — an employee code, a\nnational id — is a string, and a leading zero in it is part of the value.\n\nField names are `snake_case` throughout, in both directions.\n\n## Keeping the key safe\n\nA key reaches the whole company within its scopes: the roster, attendance, payslips,\ndocuments. Treat it as you would a password.\n\n**It belongs on a server you control.** Do not ship it in a mobile app, a browser page or\nanything else a user can read, and do not commit it.\n\n**Give each system a key of its own, with only the scopes it needs.** A company may hold up\nto ten. Revoking one cuts off that system alone, and the request log in the web application\nsays which key made each call.\n\n**The plaintext is shown once, when the key is issued.** To replace a key without a cutover,\nissue the new one, move the system over, then revoke the old one; a revoked key answers\n`401` from its next request.\n\n## Compatibility\n\nThe document at `https://api.clockster.com/openapi/v3.json` is this API's contract, built\nfrom the deployment that answers it. Point a client generator at it rather than writing one\nby hand.\n\n**New fields may be added to any response at any time, and are not a breaking change.**\nIgnore keys you do not recognise; do not fail on them. New optional parameters and new\nendpoints arrive the same way.\n\nAn `operationId` never changes once published, and neither does the meaning of an existing\nfield. A change that would break a caller gets a new version of the whole surface, side by\nside with this one, rather than being applied underneath you. V2 remains available and is\ndocumented beside this.\n\n## Getting help\n\nWrite to `info@clockster.com` with what you called, what you expected and what came back.\nInclude the `error.request_id` from the response — every refusal carries one, and it is how\nwe find the request in our logs.\n\nRequests made with your key are also readable in the web application, under the API\nsection: the path, the status and the body that was sent."
   },
   "servers": [
     {
@@ -569,7 +569,10 @@
             ]
           },
           "last_name": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "required": [
@@ -609,7 +612,10 @@
             ]
           },
           "last_name": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "required": [
@@ -682,10 +688,16 @@
             ]
           },
           "last_name": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "email": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "phone": {
             "type": [
@@ -706,10 +718,16 @@
             ]
           },
           "gender": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "national_id": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "tax_id": {
             "type": [
@@ -724,19 +742,31 @@
             ]
           },
           "employment": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "locale": {
             "type": "string"
           },
           "timezone": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "date_birth": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "date_hire": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "date_leave": {
             "type": [
@@ -805,21 +835,13 @@
             }
           },
           "dismissal": {
-            "type": [
-              "null",
-              "object"
-            ],
-            "properties": {
-              "id": {
-                "type": "integer"
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/DismissalReason"
               },
-              "title": {
-                "type": "string"
+              {
+                "type": "null"
               }
-            },
-            "required": [
-              "id",
-              "title"
             ]
           },
           "meta": {
@@ -892,10 +914,16 @@
         "type": "object",
         "properties": {
           "birth_place": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "marital_status": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "religion": {
             "type": [
@@ -1177,10 +1205,16 @@
             "type": "integer"
           },
           "created_at": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "updated_at": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "managers": {
             "type": "array",
@@ -1224,10 +1258,16 @@
             ]
           },
           "created_at": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "updated_at": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "managers": {
             "type": "array",
@@ -1267,10 +1307,16 @@
             ]
           },
           "created_at": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "updated_at": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "required": [
@@ -1435,10 +1481,16 @@
             ]
           },
           "user_id": {
-            "type": "integer"
+            "type": [
+              "integer",
+              "null"
+            ]
           },
           "author_id": {
-            "type": "integer"
+            "type": [
+              "integer",
+              "null"
+            ]
           },
           "party": {
             "type": "string"
@@ -1447,7 +1499,10 @@
             "type": "string"
           },
           "name": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "contract_number": {
             "type": [
@@ -1486,22 +1541,7 @@
             ]
           },
           "signature": {
-            "type": "object",
-            "properties": {
-              "state": {
-                "type": "string"
-              },
-              "completed_at": {
-                "type": [
-                  "null",
-                  "string"
-                ]
-              }
-            },
-            "required": [
-              "state",
-              "completed_at"
-            ]
+            "$ref": "#/components/schemas/DocumentSignature"
           },
           "revoked_at": {
             "type": [
@@ -1513,7 +1553,10 @@
             "type": "string"
           },
           "updated_at": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "attachments": {
             "type": "array",
@@ -1638,7 +1681,10 @@
             ]
           },
           "established_post": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "has_contract_file": {
             "type": "boolean"
@@ -1724,16 +1770,28 @@
             ]
           },
           "due_date": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "time_start": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "time_end": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "timezone": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "kpi_plan": {
             "type": "number"
@@ -1832,7 +1890,10 @@
             "type": "string"
           },
           "order": {
-            "type": "integer"
+            "type": [
+              "integer",
+              "null"
+            ]
           },
           "is_completed": {
             "type": "boolean"
@@ -2241,7 +2302,10 @@
             ]
           },
           "last_name": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "status": {
             "type": "string"
@@ -2469,22 +2533,7 @@
           "users": {
             "type": "array",
             "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "integer"
-                },
-                "external_id": {
-                  "type": [
-                    "null",
-                    "string"
-                  ]
-                }
-              },
-              "required": [
-                "id",
-                "external_id"
-              ]
+              "$ref": "#/components/schemas/EmployeeRef"
             }
           }
         },
@@ -2515,10 +2564,16 @@
             "type": "integer"
           },
           "start": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "end": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "time_planned": {
             "type": "integer"
@@ -2559,22 +2614,7 @@
             "type": "integer"
           },
           "user": {
-            "type": "object",
-            "properties": {
-              "id": {
-                "type": "integer"
-              },
-              "external_id": {
-                "type": [
-                  "null",
-                  "string"
-                ]
-              }
-            },
-            "required": [
-              "id",
-              "external_id"
-            ]
+            "$ref": "#/components/schemas/EmployeeRef"
           },
           "type": {
             "type": "string"
@@ -2669,22 +2709,7 @@
             }
           },
           "auth": {
-            "type": "object",
-            "properties": {
-              "type": {
-                "type": "string"
-              },
-              "username": {
-                "type": [
-                  "null",
-                  "string"
-                ]
-              }
-            },
-            "required": [
-              "type",
-              "username"
-            ]
+            "$ref": "#/components/schemas/WebhookAuth"
           },
           "active": {
             "type": "boolean"
@@ -2801,14 +2826,7 @@
           },
           "payload": {
             "type": "object",
-            "properties": {
-              "id": {
-                "type": "integer"
-              }
-            },
-            "required": [
-              "id"
-            ]
+            "additionalProperties": true
           }
         },
         "required": [
@@ -2828,7 +2846,7 @@
         "type": "object",
         "properties": {
           "id": {
-            "type": "string"
+            "type": "integer"
           },
           "type": {
             "type": "string"
@@ -2855,25 +2873,7 @@
             ]
           },
           "period": {
-            "type": "object",
-            "properties": {
-              "date_start": {
-                "type": [
-                  "null",
-                  "string"
-                ]
-              },
-              "date_end": {
-                "type": [
-                  "null",
-                  "string"
-                ]
-              }
-            },
-            "required": [
-              "date_start",
-              "date_end"
-            ]
+            "$ref": "#/components/schemas/UserRequestPeriod"
           },
           "comment": {
             "type": [
@@ -2901,41 +2901,7 @@
           },
           "content": {
             "type": "object",
-            "properties": {
-              "type": {
-                "type": "string"
-              },
-              "clockins": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "status": {
-                      "type": "string"
-                    },
-                    "datetime": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "status",
-                    "datetime"
-                  ]
-                }
-              },
-              "amount": {
-                "type": [
-                  "null",
-                  "number"
-                ]
-              },
-              "currency_id": {
-                "type": "integer"
-              }
-            },
-            "required": [
-              "type"
-            ]
+            "additionalProperties": true
           },
           "user": {
             "oneOf": [
@@ -2956,6 +2922,12 @@
                 "type": "null"
               }
             ]
+          },
+          "approvers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UserRequestApprover"
+            }
           }
         },
         "required": [
@@ -2971,6 +2943,819 @@
           "currency",
           "created_at",
           "updated_at"
+        ]
+      },
+      "UserRequestPeriod": {
+        "type": "object",
+        "properties": {
+          "date_start": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "date_end": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "date_start",
+          "date_end"
+        ]
+      },
+      "UserRequestApprover": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "external_id": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "code": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "first_name": {
+            "type": "string"
+          },
+          "middle_name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "last_name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "type": "string"
+          },
+          "decided_at": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "external_id",
+          "code",
+          "first_name",
+          "middle_name",
+          "last_name",
+          "status",
+          "decided_at"
+        ]
+      },
+      "EmployeeRef": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "external_id": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "external_id"
+        ]
+      },
+      "Company": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title"
+        ]
+      },
+      "DismissalReason": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title"
+        ]
+      },
+      "AttendanceRecord": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "user_id": {
+            "type": "integer"
+          },
+          "location_id": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "datetime": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "latitude": {
+            "type": [
+              "null",
+              "number"
+            ]
+          },
+          "longitude": {
+            "type": [
+              "null",
+              "number"
+            ]
+          },
+          "address": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "comment": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "created_at": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "user": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/EmployeeShort"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "location": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Location"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "attachments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Attachment"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "user_id",
+          "location_id",
+          "datetime",
+          "status",
+          "source",
+          "latitude",
+          "longitude",
+          "address",
+          "comment",
+          "created_at"
+        ]
+      },
+      "AttendanceOutcome": {
+        "type": "object",
+        "properties": {
+          "user_id": {
+            "type": "integer"
+          },
+          "datetime": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "result": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "datetime",
+          "status",
+          "id",
+          "result"
+        ]
+      },
+      "UploadedFile": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "format": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "format",
+          "url",
+          "created_at"
+        ]
+      },
+      "DocumentSignature": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string"
+          },
+          "completed_at": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "state",
+          "completed_at"
+        ]
+      },
+      "WebhookAuth": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "username": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "type",
+          "username"
+        ]
+      },
+      "Payslip": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "user": {
+            "$ref": "#/components/schemas/EmployeeRef"
+          },
+          "author_id": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "period": {
+            "$ref": "#/components/schemas/PayslipPeriod"
+          },
+          "status": {
+            "type": "string"
+          },
+          "currency": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "take_home": {
+            "type": [
+              "null",
+              "number"
+            ]
+          },
+          "ctc": {
+            "type": [
+              "null",
+              "number"
+            ]
+          },
+          "salary": {
+            "$ref": "#/components/schemas/PayslipSalary"
+          },
+          "additions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PayslipLine"
+            }
+          },
+          "deductions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PayslipLine"
+            }
+          },
+          "allowances": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PayslipLine"
+            }
+          },
+          "loan_repaid": {
+            "type": "number"
+          },
+          "updated_at": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "user",
+          "author_id",
+          "period",
+          "status",
+          "currency",
+          "take_home",
+          "ctc",
+          "salary",
+          "additions",
+          "deductions",
+          "allowances",
+          "loan_repaid",
+          "updated_at"
+        ]
+      },
+      "PayslipPeriod": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "month": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "month"
+        ]
+      },
+      "PayslipSalary": {
+        "type": "object",
+        "properties": {
+          "basic_rate": {
+            "type": [
+              "null",
+              "number"
+            ]
+          },
+          "basic_type": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "work_days": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "worked_days": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "basic_rate",
+          "basic_type",
+          "work_days",
+          "worked_days"
+        ]
+      },
+      "TimesheetDay": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "user": {
+            "$ref": "#/components/schemas/EmployeeIdentity"
+          },
+          "planned": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/TimesheetPlan"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "actual": {
+            "$ref": "#/components/schemas/TimesheetActual"
+          },
+          "variance": {
+            "$ref": "#/components/schemas/TimesheetVariance"
+          }
+        },
+        "required": [
+          "date",
+          "user",
+          "planned"
+        ]
+      },
+      "TimesheetPlan": {
+        "type": "object",
+        "properties": {
+          "schedule_id": {
+            "type": "integer"
+          },
+          "type": {
+            "type": "string"
+          },
+          "leave_type": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "is_split": {
+            "type": "boolean"
+          },
+          "timezone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "start": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "end": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "time_planned": {
+            "type": "integer"
+          },
+          "break_time": {
+            "type": "integer"
+          },
+          "grace_start": {
+            "type": "integer"
+          },
+          "grace_end": {
+            "type": "integer"
+          },
+          "shifts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TimesheetPlanShift"
+            }
+          },
+          "location_id": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "department_id": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "position_id": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "location": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/EntityRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "department": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/EntityRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "position": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/EntityRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "schedule_id",
+          "type",
+          "leave_type",
+          "is_split",
+          "timezone",
+          "start",
+          "end",
+          "time_planned",
+          "break_time",
+          "grace_start",
+          "grace_end",
+          "shifts",
+          "location_id",
+          "department_id",
+          "position_id"
+        ]
+      },
+      "TimesheetPlanShift": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "code": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "start": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "end": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "time_planned": {
+            "type": "integer"
+          },
+          "location_id": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "department_id": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "position_id": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "location": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/EntityRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "department": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/EntityRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "position": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/EntityRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "start",
+          "end",
+          "time_planned",
+          "location_id",
+          "department_id",
+          "position_id"
+        ]
+      },
+      "TimesheetActual": {
+        "type": "object",
+        "properties": {
+          "in": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "out": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "time_worked": {
+            "type": "integer"
+          },
+          "time_break": {
+            "type": "integer"
+          },
+          "time_worked_day_off": {
+            "type": "integer"
+          },
+          "time_night": {
+            "type": "integer"
+          },
+          "shifts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TimesheetActualShift"
+            }
+          }
+        },
+        "required": [
+          "in",
+          "out",
+          "time_worked",
+          "time_break",
+          "time_worked_day_off",
+          "time_night",
+          "shifts"
+        ]
+      },
+      "TimesheetActualShift": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "in": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "out": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "time_worked": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "in",
+          "out",
+          "time_worked"
+        ]
+      },
+      "TimesheetVariance": {
+        "type": "object",
+        "properties": {
+          "time_late": {
+            "type": "integer"
+          },
+          "time_early_left": {
+            "type": "integer"
+          },
+          "time_overworked": {
+            "type": "integer"
+          },
+          "time_underworked": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "time_late",
+          "time_early_left",
+          "time_overworked",
+          "time_underworked"
+        ]
+      },
+      "TimesheetPageMeta": {
+        "type": "object",
+        "properties": {
+          "users_per_page": {
+            "type": "integer"
+          },
+          "next_cursor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "prev_cursor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "users_per_page",
+          "next_cursor",
+          "prev_cursor"
         ]
       }
     }
@@ -3116,6 +3901,19 @@
             }
           },
           {
+            "name": "updated_since",
+            "in": "query",
+            "required": false,
+            "description": "Only marks written at or after this instant (ISO 8601), whatever day they are for; `created_at` says when each reached us, null on marks written before it was recorded. A mark's time and direction never change, but a device sending one again can rewrite its location and zone without changing `created_at`. A deleted mark is no longer listed, so polling cannot see a deletion: read the window again without `updated_since` and drop the ids it no longer lists.",
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
+            }
+          },
+          {
             "name": "include",
             "in": "query",
             "required": false,
@@ -3150,85 +3948,7 @@
                     "data": {
                       "type": "array",
                       "items": {
-                        "type": "object",
-                        "properties": {
-                          "id": {
-                            "type": "integer"
-                          },
-                          "user_id": {
-                            "type": "integer"
-                          },
-                          "location_id": {
-                            "type": [
-                              "integer",
-                              "null"
-                            ]
-                          },
-                          "datetime": {
-                            "type": "string"
-                          },
-                          "status": {
-                            "type": "string"
-                          },
-                          "source": {
-                            "type": "string"
-                          },
-                          "latitude": {
-                            "type": [
-                              "null",
-                              "number"
-                            ]
-                          },
-                          "longitude": {
-                            "type": [
-                              "null",
-                              "number"
-                            ]
-                          },
-                          "address": {
-                            "type": [
-                              "null",
-                              "string"
-                            ]
-                          },
-                          "comment": {
-                            "type": [
-                              "null",
-                              "string"
-                            ]
-                          },
-                          "user": {
-                            "$ref": "#/components/schemas/EmployeeShort"
-                          },
-                          "location": {
-                            "oneOf": [
-                              {
-                                "$ref": "#/components/schemas/Location"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "attachments": {
-                            "type": "array",
-                            "items": {
-                              "$ref": "#/components/schemas/Attachment"
-                            }
-                          }
-                        },
-                        "required": [
-                          "id",
-                          "user_id",
-                          "location_id",
-                          "datetime",
-                          "status",
-                          "source",
-                          "latitude",
-                          "longitude",
-                          "address",
-                          "comment"
-                        ]
+                        "$ref": "#/components/schemas/AttendanceRecord"
                       }
                     },
                     "links": {
@@ -3256,7 +3976,21 @@
                       "latitude": 43.238949,
                       "longitude": 76.889709,
                       "address": null,
-                      "comment": null
+                      "comment": null,
+                      "created_at": "2026-03-02T04:01:00+00:00"
+                    },
+                    {
+                      "id": 42126,
+                      "user_id": 41620,
+                      "location_id": 83977,
+                      "datetime": "2026-03-02T09:05:00+05:00",
+                      "status": "in",
+                      "source": "device",
+                      "latitude": null,
+                      "longitude": null,
+                      "address": null,
+                      "comment": null,
+                      "created_at": "2026-03-02T04:05:00+00:00"
                     },
                     {
                       "id": 36006,
@@ -3268,7 +4002,8 @@
                       "latitude": 43.238949,
                       "longitude": 76.889709,
                       "address": null,
-                      "comment": null
+                      "comment": null,
+                      "created_at": null
                     }
                   ],
                   "links": {
@@ -3378,7 +4113,7 @@
             }
           }
         },
-        "description": "Marks inside a window of days, oldest first.\n\n**The window is required and capped at 90 days.** This is the largest table in the\nproduct; an unbounded read of it has no plan that finishes. `date_from` and `date_to`\nare plain dates matched against the clock the mark was stamped with, not against an\ninstant — a day means the same thing here as it does to the person who worked it.\n\n**`datetime` is the moment as it was recorded**, offset included — the stored wall clock\nread in the stored zone, never shifted anywhere else. It is one field because it is one\nfact: the wall clock is the value without its offset, and the zone is the offset. On the\nrare row whose zone cannot be read it comes back with no offset at all, which is how you\nsee that the zone was not known.\n\n`status` is `in`, `out` or `break`, not the integer the column keeps.\n\nLate arrivals are the one thing to plan for: a device that was offline uploads what it\nrecorded earlier, so a mark can appear inside a window you have already read. Re-read\nthe last few days with overlap rather than paging strictly forward and never looking\nback.",
+        "description": "Marks inside a window of days, oldest first.\n\n**The window is required and capped at 90 days.** This is the largest table in the\nproduct; an unbounded read of it has no plan that finishes. `date_from` and `date_to`\nare plain dates matched against the clock the mark was stamped with, not against an\ninstant — a day means the same thing here as it does to the person who worked it.\n\n**`datetime` is the moment as it was recorded**, offset included — the stored wall clock\nread in the stored zone, never shifted anywhere else. It is one field because it is one\nfact: the wall clock is the value without its offset, and the zone is the offset. On the\nrare row whose zone cannot be read it comes back with no offset at all, which is how you\nsee that the zone was not known.\n\n`status` is `in`, `out` or `break`, not the integer the column keeps.\n\n**Late marks are what `updated_since` is for.** A device that was offline uploads what it\nrecorded earlier, and a mark entered by hand is dated the day it is for, so either can\nappear inside a window you have already read. Keep the window over the days that may\nstill change and pass the time of your last read: you get the marks written since.",
         "security": [
           {
             "companyToken": [
@@ -3405,31 +4140,7 @@
                     "data": {
                       "type": "array",
                       "items": {
-                        "type": "object",
-                        "properties": {
-                          "user_id": {
-                            "type": "integer"
-                          },
-                          "datetime": {
-                            "type": "string"
-                          },
-                          "status": {
-                            "type": "string"
-                          },
-                          "id": {
-                            "type": "integer"
-                          },
-                          "result": {
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "user_id",
-                          "datetime",
-                          "status",
-                          "id",
-                          "result"
-                        ]
+                        "$ref": "#/components/schemas/AttendanceOutcome"
                       }
                     }
                   },
@@ -4097,7 +4808,18 @@
           "Checklists"
         ],
         "summary": "Create checklists",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "A value you choose, unique per attempt. Send the same one when retrying and the first answer is replayed instead of the write happening twice. Optional.",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Success",
@@ -4185,6 +4907,23 @@
               }
             }
           },
+          "409": {
+            "description": "The `Idempotency-Key` belongs to a different request — code `idempotency_key_reused` — or to one still running — code `idempotency_key_in_flight`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                },
+                "example": {
+                  "error": {
+                    "code": "idempotency_key_reused",
+                    "message": "This Idempotency-Key was used for a different request. Use a new one.",
+                    "request_id": "9f2b1c7a-4d3e-4b8a-9f10-2c5d6e7a8b90"
+                  }
+                }
+              }
+            }
+          },
           "422": {
             "description": "Refused; `error.code` says why and `error.errors` names the fields",
             "content": {
@@ -4225,7 +4964,7 @@
             }
           }
         },
-        "description": "Up to 100 checklists in one call, each created once under your `external_id`, which is\nrequired here.\n\n**One checklist is one row shared by everyone it is aimed at**, as the web app creates\nit, and whoever fills it in answers for all of them. A result per location needs a\nchecklist per location.\n\n**Somebody has to be able to fill it in**: its author, its `users`, or anyone at its\n`locations`, `departments` or `positions`. A new row that names none of them is a `422`.\n\n**Only today's checklists.** A new key's `date_start` is today in its `timezone`. The\nlists in the product file a checklist by the UTC date it was created on, so send a day's\nchecklists while that date is also the date in UTC, or they show under another day.\n\n**The \"new checklist\" push** goes out at `time_notify`, else at `time_start`, today — at\nonce when neither is set, and not at all once that time has passed. It reaches the people\nin a named audience, plus `users` and `author_id`.\n\n**Create only, so `exists` means nothing was applied.** A key already on file answers\n`exists` with its id, whatever the row sent now says, so a resend after a timeout is\nsafe. A checklist nobody has touched yet is changed by deleting it and creating it again;\na missed one is rescheduled under a new `external_id`.\n\nA new key's ids are checked against your company, and the flags left out stay off. The\nanswer lists every row, in the order sent, as `created` or `exists`.",
+        "description": "Up to 100 checklists in one call, each created once under your `external_id`, which is\nrequired here.\n\n**One checklist is one row shared by everyone it is aimed at**, as the web app creates\nit, and whoever fills it in answers for all of them. A result per location needs a\nchecklist per location.\n\n**Somebody has to be able to fill it in**: its author, its `users`, or anyone at its\n`locations`, `departments` or `positions`. A new row that names none of them is a `422`.\n\n**Only today's checklists.** A new key's `date_start` is today in its `timezone`. The\nlists in the product file a checklist by the UTC date it was created on, so send a day's\nchecklists while that date is also the date in UTC, or they show under another day.\n\n**The \"new checklist\" push** goes out at `time_notify`, else at `time_start`, today — at\nonce when neither is set, and not at all once that time has passed. It reaches the people\nin a named audience, plus `users` and `author_id`.\n\n**Create only, so `exists` means nothing was applied.** A key already on file answers\n`exists` with its id, whatever the row sent now says, so a resend after a timeout is\nsafe; with the first attempt's `Idempotency-Key` it answers `created` again, as that\nattempt did. A checklist nobody has touched yet is changed by deleting it and creating it\nagain; a missed one is rescheduled under a new `external_id`.\n\nA new key's ids are checked against your company, and the flags left out stay off. The\nanswer lists every row, in the order sent, as `created` or `exists`.",
         "requestBody": {
           "required": true,
           "content": {
@@ -5024,8 +5763,8 @@
                       "external_id": null,
                       "title": "Administration",
                       "description": null,
-                      "created_at": "2026-03-02T12:00:00+00:00",
-                      "updated_at": "2026-03-02T12:00:00+00:00"
+                      "created_at": null,
+                      "updated_at": null
                     },
                     {
                       "id": 88746,
@@ -6117,6 +6856,28 @@
                       "revoked_at": null,
                       "created_at": "2026-03-02T09:00:00+00:00",
                       "updated_at": "2026-03-02T12:30:00+00:00"
+                    },
+                    {
+                      "id": 86663,
+                      "external_id": null,
+                      "user_id": null,
+                      "author_id": null,
+                      "party": "counterparty",
+                      "type": "nda",
+                      "name": null,
+                      "contract_number": null,
+                      "employment_type": null,
+                      "start_date": null,
+                      "end_date": null,
+                      "expiration_date": null,
+                      "parent_document_id": null,
+                      "signature": {
+                        "state": "none",
+                        "completed_at": null
+                      },
+                      "revoked_at": null,
+                      "created_at": "2026-03-02T09:00:00+00:00",
+                      "updated_at": null
                     }
                   ],
                   "links": {
@@ -6888,7 +7649,18 @@
           "Files"
         ],
         "summary": "Upload a file",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "A value you choose, unique per attempt. Send the same one when retrying and the first answer is replayed instead of the write happening twice. Optional.",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
+            }
+          }
+        ],
         "responses": {
           "201": {
             "description": "Created",
@@ -6898,31 +7670,7 @@
                   "type": "object",
                   "properties": {
                     "data": {
-                      "type": "object",
-                      "properties": {
-                        "id": {
-                          "type": "integer"
-                        },
-                        "name": {
-                          "type": "string"
-                        },
-                        "format": {
-                          "type": "string"
-                        },
-                        "url": {
-                          "type": "string"
-                        },
-                        "created_at": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "id",
-                        "name",
-                        "format",
-                        "url",
-                        "created_at"
-                      ]
+                      "$ref": "#/components/schemas/UploadedFile"
                     }
                   },
                   "required": [
@@ -6992,6 +7740,23 @@
               }
             }
           },
+          "409": {
+            "description": "The `Idempotency-Key` belongs to a different request — code `idempotency_key_reused` — or to one still running — code `idempotency_key_in_flight`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                },
+                "example": {
+                  "error": {
+                    "code": "idempotency_key_reused",
+                    "message": "This Idempotency-Key was used for a different request. Use a new one.",
+                    "request_id": "9f2b1c7a-4d3e-4b8a-9f10-2c5d6e7a8b90"
+                  }
+                }
+              }
+            }
+          },
           "422": {
             "description": "Refused; `error.code` says why and `error.errors` names the fields",
             "content": {
@@ -7032,7 +7797,7 @@
             }
           }
         },
-        "description": "One file, `multipart/form-data`, field name `file`. The only route on this surface that\nis not JSON.\n\nIt answers an `id`. That id is what `POST /company/v3/documents/upsert` takes as\n`file_id`; until a document claims it the file belongs to nothing.\n\nUp to 10 MB. `pdf`, `doc`, `docx`, `xls`, `xlsx`, `jpg`, `jpeg`, `png` — the content is\nchecked, not just the extension. `name` is optional and defaults to the uploaded\nfilename without its extension.\n\n`url` is signed and short-lived: read it, do not store it. Read the document again to\nget a fresh one.",
+        "description": "One file, `multipart/form-data`, field name `file`. The only route on this surface that\nis not JSON.\n\nIt answers an `id`. That id is what `POST /company/v3/documents/upsert` takes as\n`file_id`; until a document claims it the file belongs to nothing.\n\nUp to 10 MB. `pdf`, `doc`, `docx`, `xls`, `xlsx`, `jpg`, `jpeg`, `png` — the content is\nchecked, not just the extension. `name` is optional and defaults to the uploaded\nfilename without its extension.\n\n`url` is signed and short-lived: read it, do not store it. Read the document again to\nget a fresh one.\n\n**Send an `Idempotency-Key`.** A retry after a timeout stores the file a second time\nunless the header marks it as the same attempt. A replay answers the first result as it\nwas, so its `url` may have expired; the `id` stays valid.",
         "requestBody": {
           "required": true,
           "content": {
@@ -7208,8 +7973,8 @@
                       "latitude": null,
                       "longitude": null,
                       "radius": 100,
-                      "created_at": "2026-03-02T12:00:00+00:00",
-                      "updated_at": "2026-03-02T12:00:00+00:00"
+                      "created_at": null,
+                      "updated_at": null
                     },
                     {
                       "id": 83977,
@@ -7916,19 +8681,7 @@
                   "type": "object",
                   "properties": {
                     "data": {
-                      "type": "object",
-                      "properties": {
-                        "id": {
-                          "type": "integer"
-                        },
-                        "title": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "id",
-                        "title"
-                      ]
+                      "$ref": "#/components/schemas/Company"
                     }
                   },
                   "required": [
@@ -8157,142 +8910,7 @@
                     "data": {
                       "type": "array",
                       "items": {
-                        "type": "object",
-                        "properties": {
-                          "id": {
-                            "type": "integer"
-                          },
-                          "user": {
-                            "type": "object",
-                            "properties": {
-                              "id": {
-                                "type": "integer"
-                              },
-                              "external_id": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ]
-                              }
-                            },
-                            "required": [
-                              "id",
-                              "external_id"
-                            ]
-                          },
-                          "author_id": {
-                            "type": "integer"
-                          },
-                          "period": {
-                            "type": "object",
-                            "properties": {
-                              "from": {
-                                "type": "string"
-                              },
-                              "to": {
-                                "type": "string"
-                              },
-                              "month": {
-                                "type": "string"
-                              }
-                            },
-                            "required": [
-                              "from",
-                              "to",
-                              "month"
-                            ]
-                          },
-                          "status": {
-                            "type": "string"
-                          },
-                          "currency": {
-                            "type": [
-                              "null",
-                              "string"
-                            ]
-                          },
-                          "take_home": {
-                            "type": "number"
-                          },
-                          "ctc": {
-                            "type": "number"
-                          },
-                          "salary": {
-                            "type": "object",
-                            "properties": {
-                              "basic_rate": {
-                                "type": [
-                                  "null",
-                                  "number"
-                                ]
-                              },
-                              "basic_type": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ]
-                              },
-                              "work_days": {
-                                "type": [
-                                  "integer",
-                                  "null"
-                                ]
-                              },
-                              "worked_days": {
-                                "type": [
-                                  "integer",
-                                  "null"
-                                ]
-                              }
-                            },
-                            "required": [
-                              "basic_rate",
-                              "basic_type",
-                              "work_days",
-                              "worked_days"
-                            ]
-                          },
-                          "additions": {
-                            "type": "array",
-                            "items": {
-                              "$ref": "#/components/schemas/PayslipLine"
-                            }
-                          },
-                          "deductions": {
-                            "type": "array",
-                            "items": {
-                              "$ref": "#/components/schemas/PayslipLine"
-                            }
-                          },
-                          "allowances": {
-                            "type": "array",
-                            "items": {
-                              "$ref": "#/components/schemas/PayslipLine"
-                            }
-                          },
-                          "loan_repaid": {
-                            "type": "number"
-                          },
-                          "updated_at": {
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "id",
-                          "user",
-                          "author_id",
-                          "period",
-                          "status",
-                          "currency",
-                          "take_home",
-                          "ctc",
-                          "salary",
-                          "additions",
-                          "deductions",
-                          "allowances",
-                          "loan_repaid",
-                          "updated_at"
-                        ]
+                        "$ref": "#/components/schemas/Payslip"
                       }
                     },
                     "meta": {
@@ -8306,6 +8924,34 @@
                 },
                 "example": {
                   "data": [
+                    {
+                      "id": 14583,
+                      "user": {
+                        "id": 11251,
+                        "external_id": null
+                      },
+                      "author_id": 11251,
+                      "period": {
+                        "from": "2026-02-01",
+                        "to": "2026-02-28",
+                        "month": "2026-02"
+                      },
+                      "status": "approved",
+                      "currency": "KZT",
+                      "take_home": 1100.5,
+                      "ctc": 1300.25,
+                      "salary": {
+                        "basic_rate": 1000.5,
+                        "basic_type": "fixed",
+                        "work_days": 20,
+                        "worked_days": 20
+                      },
+                      "additions": [],
+                      "deductions": [],
+                      "allowances": [],
+                      "loan_repaid": 50.5,
+                      "updated_at": null
+                    },
                     {
                       "id": 14583,
                       "user": {
@@ -8756,7 +9402,7 @@
             "name": "Idempotency-Key",
             "in": "header",
             "required": false,
-            "description": "A value you choose, unique per attempt. Send the same one when retrying and the first answer is replayed instead of the write happening twice. Optional, and only on the writes that carry no key of your own.",
+            "description": "A value you choose, unique per attempt. Send the same one when retrying and the first answer is replayed instead of the write happening twice. Optional.",
             "schema": {
               "type": "string",
               "maxLength": 255
@@ -8858,6 +9504,23 @@
                   "error": {
                     "code": "not_found",
                     "message": "No such resource in this company.",
+                    "request_id": "9f2b1c7a-4d3e-4b8a-9f10-2c5d6e7a8b90"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The `Idempotency-Key` belongs to a different request — code `idempotency_key_reused` — or to one still running — code `idempotency_key_in_flight`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                },
+                "example": {
+                  "error": {
+                    "code": "idempotency_key_reused",
+                    "message": "This Idempotency-Key was used for a different request. Use a new one.",
                     "request_id": "9f2b1c7a-4d3e-4b8a-9f10-2c5d6e7a8b90"
                   }
                 }
@@ -9648,8 +10311,8 @@
                       "external_id": null,
                       "title": "CEO",
                       "description": null,
-                      "created_at": "2026-03-02T12:00:00+00:00",
-                      "updated_at": "2026-03-02T12:00:00+00:00"
+                      "created_at": null,
+                      "updated_at": null
                     },
                     {
                       "id": 27147,
@@ -10315,7 +10978,7 @@
             "name": "Idempotency-Key",
             "in": "header",
             "required": false,
-            "description": "A value you choose, unique per attempt. Send the same one when retrying and the first answer is replayed instead of the write happening twice. Optional, and only on the writes that carry no key of your own.",
+            "description": "A value you choose, unique per attempt. Send the same one when retrying and the first answer is replayed instead of the write happening twice. Optional.",
             "schema": {
               "type": "string",
               "maxLength": 255
@@ -10465,6 +11128,23 @@
                   "error": {
                     "code": "not_found",
                     "message": "No such resource in this company.",
+                    "request_id": "9f2b1c7a-4d3e-4b8a-9f10-2c5d6e7a8b90"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The `Idempotency-Key` belongs to a different request — code `idempotency_key_reused` — or to one still running — code `idempotency_key_in_flight`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                },
+                "example": {
+                  "error": {
+                    "code": "idempotency_key_reused",
+                    "message": "This Idempotency-Key was used for a different request. Use a new one.",
                     "request_id": "9f2b1c7a-4d3e-4b8a-9f10-2c5d6e7a8b90"
                   }
                 }
@@ -11754,6 +12434,165 @@
             ]
           }
         ]
+      },
+      "delete": {
+        "operationId": "company.v3.tasks.destroy",
+        "tags": [
+          "Tasks"
+        ],
+        "summary": "Delete a task",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The id of the row, as this API issued it.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/DeleteOutcome"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                },
+                "example": {
+                  "data": {
+                    "id": 80256,
+                    "result": "deleted"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one this surface does not accept — code `unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                },
+                "example": {
+                  "error": {
+                    "code": "unauthenticated",
+                    "message": "Unauthenticated.",
+                    "request_id": "9f2b1c7a-4d3e-4b8a-9f10-2c5d6e7a8b90"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A token without the company ability — code `forbidden`; a key without the scope the operation needs — code `insufficient_scope`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                },
+                "example": {
+                  "error": {
+                    "code": "forbidden",
+                    "message": "Forbidden.",
+                    "request_id": "9f2b1c7a-4d3e-4b8a-9f10-2c5d6e7a8b90"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such row in the calling company — code `not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                },
+                "example": {
+                  "error": {
+                    "code": "not_found",
+                    "message": "No such resource in this company.",
+                    "request_id": "9f2b1c7a-4d3e-4b8a-9f10-2c5d6e7a8b90"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                },
+                "example": {
+                  "error": {
+                    "code": "task_flow_owned",
+                    "message": "This task belongs to a request or a checklist issue and is settled there. Use the web application.",
+                    "request_id": "9f2b1c7a-4d3e-4b8a-9f10-2c5d6e7a8b90"
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Refused; `error.code` says why and `error.errors` names the fields",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationRefusal"
+                },
+                "example": {
+                  "error": {
+                    "code": "validation_failed",
+                    "message": "The per page must be at least 1.",
+                    "request_id": "9f2b1c7a-4d3e-4b8a-9f10-2c5d6e7a8b90",
+                    "errors": {
+                      "per_page": [
+                        "The per page must be at least 1."
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited; `Retry-After` says when — code `rate_limited`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                },
+                "example": {
+                  "error": {
+                    "code": "rate_limited",
+                    "message": "Too Many Attempts.",
+                    "request_id": "9f2b1c7a-4d3e-4b8a-9f10-2c5d6e7a8b90"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "description": "Deletes a task and its steps, and sends `task.deleted` the way a deletion in the web\napplication does.\n\n**A task a request or a checklist issue owns is refused** — 409, `task_flow_owned`. It is\nsettled where it came from.\n\nA `404` on a repeated delete means it is gone. Polling with `updated_since` cannot see a\ndeletion; `task.deleted` can.",
+        "security": [
+          {
+            "companyToken": [
+              "tasks:write"
+            ]
+          }
+        ]
       }
     },
     "/company/v3/timesheets": {
@@ -11920,326 +12759,11 @@
                     "data": {
                       "type": "array",
                       "items": {
-                        "type": "object",
-                        "properties": {
-                          "date": {
-                            "type": "string"
-                          },
-                          "user": {
-                            "$ref": "#/components/schemas/EmployeeIdentity"
-                          },
-                          "planned": {
-                            "type": [
-                              "null",
-                              "object"
-                            ],
-                            "properties": {
-                              "schedule_id": {
-                                "type": "integer"
-                              },
-                              "type": {
-                                "type": "string"
-                              },
-                              "leave_type": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ]
-                              },
-                              "is_split": {
-                                "type": "boolean"
-                              },
-                              "timezone": {
-                                "type": "string"
-                              },
-                              "start": {
-                                "type": "string"
-                              },
-                              "end": {
-                                "type": "string"
-                              },
-                              "time_planned": {
-                                "type": "integer"
-                              },
-                              "break_time": {
-                                "type": "integer"
-                              },
-                              "grace_start": {
-                                "type": "integer"
-                              },
-                              "grace_end": {
-                                "type": "integer"
-                              },
-                              "shifts": {
-                                "type": "array",
-                                "items": {
-                                  "type": "object",
-                                  "properties": {
-                                    "id": {
-                                      "type": "integer"
-                                    },
-                                    "code": {
-                                      "type": [
-                                        "null",
-                                        "string"
-                                      ]
-                                    },
-                                    "start": {
-                                      "type": "string"
-                                    },
-                                    "end": {
-                                      "type": "string"
-                                    },
-                                    "time_planned": {
-                                      "type": "integer"
-                                    },
-                                    "location_id": {
-                                      "type": [
-                                        "integer",
-                                        "null"
-                                      ]
-                                    },
-                                    "department_id": {
-                                      "type": [
-                                        "integer",
-                                        "null"
-                                      ]
-                                    },
-                                    "position_id": {
-                                      "type": [
-                                        "integer",
-                                        "null"
-                                      ]
-                                    },
-                                    "location": {
-                                      "oneOf": [
-                                        {
-                                          "$ref": "#/components/schemas/EntityRef"
-                                        },
-                                        {
-                                          "type": "null"
-                                        }
-                                      ]
-                                    },
-                                    "department": {
-                                      "oneOf": [
-                                        {
-                                          "$ref": "#/components/schemas/EntityRef"
-                                        },
-                                        {
-                                          "type": "null"
-                                        }
-                                      ]
-                                    },
-                                    "position": {
-                                      "oneOf": [
-                                        {
-                                          "$ref": "#/components/schemas/EntityRef"
-                                        },
-                                        {
-                                          "type": "null"
-                                        }
-                                      ]
-                                    }
-                                  },
-                                  "required": [
-                                    "id",
-                                    "code",
-                                    "start",
-                                    "end",
-                                    "time_planned",
-                                    "location_id",
-                                    "department_id",
-                                    "position_id"
-                                  ]
-                                }
-                              },
-                              "location_id": {
-                                "type": [
-                                  "integer",
-                                  "null"
-                                ]
-                              },
-                              "department_id": {
-                                "type": [
-                                  "integer",
-                                  "null"
-                                ]
-                              },
-                              "position_id": {
-                                "type": [
-                                  "integer",
-                                  "null"
-                                ]
-                              },
-                              "location": {
-                                "oneOf": [
-                                  {
-                                    "$ref": "#/components/schemas/EntityRef"
-                                  },
-                                  {
-                                    "type": "null"
-                                  }
-                                ]
-                              },
-                              "department": {
-                                "oneOf": [
-                                  {
-                                    "$ref": "#/components/schemas/EntityRef"
-                                  },
-                                  {
-                                    "type": "null"
-                                  }
-                                ]
-                              },
-                              "position": {
-                                "oneOf": [
-                                  {
-                                    "$ref": "#/components/schemas/EntityRef"
-                                  },
-                                  {
-                                    "type": "null"
-                                  }
-                                ]
-                              }
-                            },
-                            "required": [
-                              "schedule_id",
-                              "type",
-                              "leave_type",
-                              "is_split",
-                              "timezone",
-                              "start",
-                              "end",
-                              "time_planned",
-                              "break_time",
-                              "grace_start",
-                              "grace_end",
-                              "shifts",
-                              "location_id",
-                              "department_id",
-                              "position_id"
-                            ]
-                          },
-                          "actual": {
-                            "type": "object",
-                            "properties": {
-                              "in": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ]
-                              },
-                              "out": {
-                                "type": [
-                                  "null",
-                                  "string"
-                                ]
-                              },
-                              "time_worked": {
-                                "type": "integer"
-                              },
-                              "time_break": {
-                                "type": "integer"
-                              },
-                              "time_worked_day_off": {
-                                "type": "integer"
-                              },
-                              "time_night": {
-                                "type": "integer"
-                              },
-                              "shifts": {
-                                "type": "array",
-                                "items": {
-                                  "type": "object",
-                                  "properties": {
-                                    "id": {
-                                      "type": "integer"
-                                    },
-                                    "in": {
-                                      "type": "string"
-                                    },
-                                    "out": {
-                                      "type": "string"
-                                    },
-                                    "time_worked": {
-                                      "type": "integer"
-                                    }
-                                  },
-                                  "required": [
-                                    "id",
-                                    "in",
-                                    "out",
-                                    "time_worked"
-                                  ]
-                                }
-                              }
-                            },
-                            "required": [
-                              "in",
-                              "out",
-                              "time_worked",
-                              "time_break",
-                              "time_worked_day_off",
-                              "time_night",
-                              "shifts"
-                            ]
-                          },
-                          "variance": {
-                            "type": "object",
-                            "properties": {
-                              "time_late": {
-                                "type": "integer"
-                              },
-                              "time_early_left": {
-                                "type": "integer"
-                              },
-                              "time_overworked": {
-                                "type": "integer"
-                              },
-                              "time_underworked": {
-                                "type": "integer"
-                              }
-                            },
-                            "required": [
-                              "time_late",
-                              "time_early_left",
-                              "time_overworked",
-                              "time_underworked"
-                            ]
-                          }
-                        },
-                        "required": [
-                          "date",
-                          "user",
-                          "planned"
-                        ]
+                        "$ref": "#/components/schemas/TimesheetDay"
                       }
                     },
                     "meta": {
-                      "type": "object",
-                      "properties": {
-                        "users_per_page": {
-                          "type": "integer"
-                        },
-                        "next_cursor": {
-                          "type": [
-                            "null",
-                            "string"
-                          ]
-                        },
-                        "prev_cursor": {
-                          "type": [
-                            "null",
-                            "string"
-                          ]
-                        }
-                      },
-                      "required": [
-                        "users_per_page",
-                        "next_cursor",
-                        "prev_cursor"
-                      ]
+                      "$ref": "#/components/schemas/TimesheetPageMeta"
                     }
                   },
                   "required": [
@@ -13365,7 +13889,8 @@
                 "enum": [
                   "content",
                   "user",
-                  "author"
+                  "author",
+                  "approvers"
                 ],
                 "x-clockster-set": "UserRequestsInclude"
               }
@@ -13402,7 +13927,7 @@
                 "example": {
                   "data": [
                     {
-                      "id": "9f2b1c7a-4d3e-4b8a-9f10-2c5d6e7a8b90",
+                      "id": 54197,
                       "type": "general",
                       "subtype": "clockins",
                       "status": "accepted",
@@ -13419,7 +13944,7 @@
                       "updated_at": "2026-03-02T12:00:00+00:00"
                     },
                     {
-                      "id": "9f2b1c7a-4d3e-4b8a-9f10-2c5d6e7a8b90",
+                      "id": 54197,
                       "type": "finance",
                       "subtype": "advance-payment",
                       "status": "pending",
@@ -13543,7 +14068,7 @@
             }
           }
         },
-        "description": "What people asked for, and what became of it — leave, schedule changes, corrections and\nmoney.\n\n**Read this to learn that a timesheet moved.** Half of everything here is a batch\nclock-in correction: somebody forgot to punch, a manager approved the fix, and the\nattendance for those days changed after the fact. Only 48 per cent of those are approved\nwithin three days of the day they correct, and a third reach back more than a week — so\na caller that pulled a timesheet last week cannot assume it still holds. Attendance\ncarries no timestamps of its own, which makes this listing paged on `updated_since` the\nonly signal that anything has moved.\n\n`period` is the field that makes that usable: the span of days a request concerns,\nwherever its kind happens to keep them. A clock-in correction keeps them inside the\npunches, a leave request as a period or a list, a request for a certificate not at all —\nboth ends are null there rather than invented.\n\n`subtype` is the second half of `type`, and the product keeps it in two different places\n— `content.type` for most kinds, `content.leave_type` for leave. It is answered as one\nfield, and `subtypes` filters on both.\n\n`comment` is what the author wrote when filing it, ordinarily the reason. Comments the\nworkflow writes itself — on acknowledgement, or when a spawned task closes — are not\nanswered here.\n\n**Oldest first.** A first call lands on the earliest request this company ever filed,\nwhich for a long-standing one is years back. That order is what lets a full export\nfinish in one walk, and it is not what you want for \"what changed lately\": ask with\n`updated_since`.\n\n`content` is behind `include=content`: its shape depends on the kind, and one schema\ndescribes one shape everywhere else on this surface.\n\n**Reading only.** Creating a request enters a workflow — approval routes resolve,\napprovers are notified, tasks are spawned — and approving one is a person's decision that\na dismissal application or a sick note gives weight to.",
+        "description": "What people asked for, and what became of it — leave, schedule changes, corrections and\nmoney.\n\n**Read this to learn that a timesheet moved.** Half of everything here is a batch\nclock-in correction: somebody forgot to punch, a manager approved the fix, and the\nattendance for those days changed after the fact. Only 48 per cent of those are approved\nwithin three days of the day they correct, and a third reach back more than a week — so\na caller that pulled a timesheet last week cannot assume it still holds. The marks an\napproved correction adds are answered by `GET /company/v3/attendance` with\n`updated_since`; a leave or a schedule change approved here adds none, so this listing\npaged on `updated_since` is the signal that those moved.\n\n`period` is the field that makes that usable: the span of days a request concerns,\nwherever its kind happens to keep them. A clock-in correction keeps them inside the\npunches, a leave request as a period or a list, a request for a certificate not at all —\nboth ends are null there rather than invented.\n\n`subtype` is the second half of `type`, and the product keeps it in two different places\n— `content.type` for most kinds, `content.leave_type` for leave. It is answered as one\nfield, and `subtypes` filters on both.\n\n`comment` is what the author wrote when filing it, ordinarily the reason. Comments the\nworkflow writes itself — on acknowledgement, or when a spawned task closes — are not\nanswered here.\n\n**Oldest first.** A first call lands on the earliest request this company ever filed,\nwhich for a long-standing one is years back. That order is what lets a full export\nfinish in one walk, and it is not what you want for \"what changed lately\": ask with\n`updated_since`.\n\n`content` is behind `include=content`: its shape depends on the kind, and one schema\ndescribes one shape everywhere else on this surface.\n\n`include=approvers` adds who decides, in the order the request waits on them: each\nperson with their `status` — `pending`, `accepted`, `rejected`, or `skipped` for one who\ncould no longer decide — and `decided_at`, when the current decision was taken, null\nuntil there is one. Saving a request again starts the round over, every turn back to\n`pending`, or `skipped` for one who can no longer decide. A decision that does not\nsettle the request leaves its `updated_at` where it was, so `updated_since` brings the\napprovers back once it is accepted or rejected, with every decision in place. A company\nthat accepts requests automatically shows every approver accepted at the moment of\nfiling, or of the signature its statement waited for.\n\n**Reading only.** Creating a request enters a workflow — approval routes resolve,\napprovers are notified, tasks are spawned — and approving one is a person's decision that\na dismissal application or a sick note gives weight to.",
         "security": [
           {
             "companyToken": [
@@ -13569,6 +14094,30 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "name": "include",
+            "in": "query",
+            "required": false,
+            "description": "Relations to load, comma-separated. Anything not named is absent from the answer rather than null.",
+            "style": "form",
+            "explode": false,
+            "schema": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": "string",
+                "enum": [
+                  "content",
+                  "user",
+                  "author",
+                  "approvers"
+                ],
+                "x-clockster-set": "UserRequestsInclude"
+              }
+            }
           }
         ],
         "responses": {
@@ -13589,7 +14138,7 @@
                 },
                 "example": {
                   "data": {
-                    "id": "9f2b1c7a-4d3e-4b8a-9f10-2c5d6e7a8b90",
+                    "id": 54197,
                     "type": "general",
                     "subtype": "clockins",
                     "status": "accepted",
@@ -13713,7 +14262,7 @@
             }
           }
         },
-        "description": "Answers with `content`, unlike the listing: one row is one shape to make sense of, not a hundred.",
+        "description": "Answers with `content`, unlike the listing: one row is one shape to make sense of, not a hundred. `include` takes the listing's values, and `content` adds nothing here.",
         "security": [
           {
             "companyToken": [
@@ -15214,7 +15763,7 @@
             "name": "Idempotency-Key",
             "in": "header",
             "required": false,
-            "description": "A value you choose, unique per attempt. Send the same one when retrying and the first answer is replayed instead of the write happening twice. Optional, and only on the writes that carry no key of your own.",
+            "description": "A value you choose, unique per attempt. Send the same one when retrying and the first answer is replayed instead of the write happening twice. Optional.",
             "schema": {
               "type": "string",
               "maxLength": 255
@@ -15311,6 +15860,23 @@
                   "error": {
                     "code": "not_found",
                     "message": "No such resource in this company.",
+                    "request_id": "9f2b1c7a-4d3e-4b8a-9f10-2c5d6e7a8b90"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The `Idempotency-Key` belongs to a different request — code `idempotency_key_reused` — or to one still running — code `idempotency_key_in_flight`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                },
+                "example": {
+                  "error": {
+                    "code": "idempotency_key_reused",
+                    "message": "This Idempotency-Key was used for a different request. Use a new one.",
                     "request_id": "9f2b1c7a-4d3e-4b8a-9f10-2c5d6e7a8b90"
                   }
                 }
@@ -15974,7 +16540,7 @@
             "name": "Idempotency-Key",
             "in": "header",
             "required": false,
-            "description": "A value you choose, unique per attempt. Send the same one when retrying and the first answer is replayed instead of the write happening twice. Optional, and only on the writes that carry no key of your own.",
+            "description": "A value you choose, unique per attempt. Send the same one when retrying and the first answer is replayed instead of the write happening twice. Optional.",
             "schema": {
               "type": "string",
               "maxLength": 255
@@ -16060,6 +16626,23 @@
                   "error": {
                     "code": "not_found",
                     "message": "No such resource in this company.",
+                    "request_id": "9f2b1c7a-4d3e-4b8a-9f10-2c5d6e7a8b90"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The `Idempotency-Key` belongs to a different request — code `idempotency_key_reused` — or to one still running — code `idempotency_key_in_flight`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                },
+                "example": {
+                  "error": {
+                    "code": "idempotency_key_reused",
+                    "message": "This Idempotency-Key was used for a different request. Use a new one.",
                     "request_id": "9f2b1c7a-4d3e-4b8a-9f10-2c5d6e7a8b90"
                   }
                 }
@@ -16874,7 +17457,7 @@
             "name": "Idempotency-Key",
             "in": "header",
             "required": false,
-            "description": "A value you choose, unique per attempt. Send the same one when retrying and the first answer is replayed instead of the write happening twice. Optional, and only on the writes that carry no key of your own.",
+            "description": "A value you choose, unique per attempt. Send the same one when retrying and the first answer is replayed instead of the write happening twice. Optional.",
             "schema": {
               "type": "string",
               "maxLength": 255
@@ -16979,6 +17562,23 @@
                   "error": {
                     "code": "not_found",
                     "message": "No such resource in this company.",
+                    "request_id": "9f2b1c7a-4d3e-4b8a-9f10-2c5d6e7a8b90"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The `Idempotency-Key` belongs to a different request — code `idempotency_key_reused` — or to one still running — code `idempotency_key_in_flight`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                },
+                "example": {
+                  "error": {
+                    "code": "idempotency_key_reused",
+                    "message": "This Idempotency-Key was used for a different request. Use a new one.",
                     "request_id": "9f2b1c7a-4d3e-4b8a-9f10-2c5d6e7a8b90"
                   }
                 }

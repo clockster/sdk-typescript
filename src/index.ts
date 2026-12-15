@@ -5,6 +5,9 @@ import { userAgent } from './version.js';
 // Argument and answer types of every operation. The class below shadows the generated one.
 export * from './generated/index.js';
 
+// Names a regeneration replaced, kept as deprecated aliases of their replacements.
+export * from './deprecated.gen.js';
+
 export { paginate, PaginationError, type Page } from './pagination.js';
 
 export { VERSION, DEFAULT_USER_AGENT } from './version.js';
