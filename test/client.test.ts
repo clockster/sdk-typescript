@@ -45,3 +45,22 @@ test('a request names this sdk alone when the integration names nothing', async 
     assert.equal(await sentUserAgent(integrator), DEFAULT_USER_AGENT, JSON.stringify(integrator));
   }
 });
+
+test('sends and reads back an event name this version does not know', async () => {
+  const later: string = 'shift.created';
+  let sent: { events?: unknown } = {};
+
+  const fetch: typeof globalThis.fetch = async (input, init) => {
+    sent = await new Request(input, init).json();
+
+    return Response.json({ data: { id: 1, events: sent.events } }, { status: 201 });
+  };
+
+  const created = await new Clockster({ token: 'key', fetch }).webhooks.create({
+    body: { url: 'https://example.com/hook', events: ['task.created', later], active: true },
+    throwOnError: true,
+  });
+
+  assert.deepEqual(sent.events, ['task.created', 'shift.created']);
+  assert.deepEqual(created.data.data.events, ['task.created', 'shift.created']);
+});

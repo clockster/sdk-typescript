@@ -1,11 +1,13 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
+import type { WebhooksEvent } from './generated/types.gen.js';
+
 // A separate entry point: this needs Node crypto, the client needs only fetch.
 
 /** A delivery. `id` is null on a trial delivery, which stands for no recorded event. */
 export interface WebhookEvent<TData = unknown> {
   id: number | null;
-  event: string;
+  event: WebhooksEvent;
   occurred_at: string;
   data: TData;
 }

@@ -193,7 +193,7 @@ export type EmployeeShort = {
     code: null | string;
     first_name: string;
     middle_name: null | string;
-    last_name: string;
+    last_name: null | string;
 };
 
 export type EmployeeIdentity = {
@@ -202,7 +202,7 @@ export type EmployeeIdentity = {
     code?: null | string;
     first_name?: string;
     middle_name?: null | string;
-    last_name?: string;
+    last_name?: null | string;
 };
 
 export type UpsertOutcome = {
@@ -222,20 +222,20 @@ export type Employee = {
     code: null | string;
     first_name: string;
     middle_name: null | string;
-    last_name: string;
-    email: string;
+    last_name: null | string;
+    email: null | string;
     phone: null | string;
     extra_phone: null | string;
     role: null | string;
-    gender: string;
-    national_id: string;
+    gender: null | string;
+    national_id: null | string;
     tax_id: null | string;
     insurance_id: null | string;
-    employment: string;
+    employment: null | string;
     locale: string;
-    timezone: string;
-    date_birth: string;
-    date_hire: string;
+    timezone: null | string;
+    date_birth: null | string;
+    date_hire: null | string;
     date_leave: null | string;
     photo: null | string;
     created_at: string;
@@ -246,10 +246,7 @@ export type Employee = {
     department?: Department | null;
     position?: Position | null;
     user_filters?: Array<UserFilter>;
-    dismissal?: null | {
-        id: number;
-        title: string;
-    };
+    dismissal?: DismissalReason | null;
     meta?: EmployeeMeta | null;
     permission_template?: PermissionTemplate | null;
     managed_locations?: Array<Location>;
@@ -258,8 +255,8 @@ export type Employee = {
 };
 
 export type EmployeeMeta = {
-    birth_place: string;
-    marital_status: string;
+    birth_place: null | string;
+    marital_status: null | string;
     religion: null | string;
     blood_type: null | string;
     children: number | null;
@@ -304,8 +301,8 @@ export type Location = {
     latitude: null | number;
     longitude: null | number;
     radius: number;
-    created_at: string;
-    updated_at: string;
+    created_at: null | string;
+    updated_at: null | string;
     managers?: Array<EmployeeShort>;
 };
 
@@ -314,8 +311,8 @@ export type Department = {
     external_id: null | string;
     title: string;
     description: null | string;
-    created_at: string;
-    updated_at: string;
+    created_at: null | string;
+    updated_at: null | string;
     managers?: Array<EmployeeShort>;
 };
 
@@ -324,8 +321,8 @@ export type Position = {
     external_id: null | string;
     title: string;
     description: null | string;
-    created_at: string;
-    updated_at: string;
+    created_at: null | string;
+    updated_at: null | string;
 };
 
 export type UserFilter = {
@@ -366,24 +363,21 @@ export type EntityRef = {
 export type Document = {
     id: number;
     external_id: null | string;
-    user_id: number;
-    author_id: number;
+    user_id: number | null;
+    author_id: number | null;
     party: string;
     type: string;
-    name: string;
+    name: null | string;
     contract_number: null | string;
     employment_type: null | string;
     start_date: null | string;
     end_date: null | string;
     expiration_date: null | string;
     parent_document_id: number | null;
-    signature: {
-        state: string;
-        completed_at: null | string;
-    };
+    signature: DocumentSignature;
     revoked_at: null | string;
     created_at: string;
-    updated_at: string;
+    updated_at: null | string;
     attachments?: Array<Attachment>;
     signers?: Array<DocumentSigner>;
     labor_contract?: LaborContract | null;
@@ -407,7 +401,7 @@ export type LaborContract = {
     begin_date: null | string;
     end_date: null | string;
     termination_date: null | string;
-    established_post: string;
+    established_post: null | string;
     has_contract_file: boolean;
 };
 
@@ -425,10 +419,10 @@ export type Task = {
     location_id: number | null;
     department_id: number | null;
     position_id: number | null;
-    due_date: string;
-    time_start: string;
-    time_end: string;
-    timezone: string;
+    due_date: null | string;
+    time_start: null | string;
+    time_end: null | string;
+    timezone: null | string;
     kpi_plan: number;
     kpi_fact: number;
     time_worked: number;
@@ -445,7 +439,7 @@ export type Task = {
 export type TaskItem = {
     id: number;
     title: string;
-    order: number;
+    order: number | null;
     is_completed: boolean;
 };
 
@@ -521,7 +515,7 @@ export type ChecklistManager = {
     code: null | string;
     first_name: string;
     middle_name: null | string;
-    last_name: string;
+    last_name: null | string;
     status: string;
     updated_at: string;
 };
@@ -568,16 +562,13 @@ export type Schedule = {
     department_id: number | null;
     position_id: number | null;
     shifts: Array<ScheduleShift>;
-    users: Array<{
-        id: number;
-        external_id: null | string;
-    }>;
+    users: Array<EmployeeRef>;
 };
 
 export type ScheduleShift = {
     id: number;
-    start: string;
-    end: string;
+    start: null | string;
+    end: null | string;
     time_planned: number;
     location_id: number | null;
     department_id: number | null;
@@ -586,10 +577,7 @@ export type ScheduleShift = {
 
 export type SingleAdjustment = {
     id: number;
-    user: {
-        id: number;
-        external_id: null | string;
-    };
+    user: EmployeeRef;
     type: string;
     title: null | string;
     amount: null | number;
@@ -611,11 +599,8 @@ export type WebhookEndpoint = {
     url: string;
     contact_email: null | string;
     secret: string;
-    events: Array<string>;
-    auth: {
-        type: string;
-        username: null | string;
-    };
+    events: Array<WebhooksEvent>;
+    auth: WebhookAuth;
     active: boolean;
     health: WebhookHealth;
 };
@@ -632,7 +617,7 @@ export type WebhookHealth = {
 export type WebhookDelivery = {
     id: number;
     webhook_id: number | null;
-    event: string;
+    event: WebhooksEvent;
     state: string;
     attempts: number;
     response_status: number | null;
@@ -641,38 +626,212 @@ export type WebhookDelivery = {
     next_attempt_at: null | string;
     processed_at: null | string;
     payload?: {
-        id: number;
+        [key: string]: unknown;
     };
 };
 
 export type UserRequest = {
-    id: string;
+    id: number;
     type: string;
     subtype: null | string;
     status: string;
     user_id: number | null;
     author_id: number | null;
-    period: {
-        date_start: null | string;
-        date_end: null | string;
-    };
+    period: UserRequestPeriod;
     comment: null | string;
     amount: null | number;
     currency: null | string;
     created_at: string;
     updated_at: string;
     content?: {
-        type: string;
-        clockins?: Array<{
-            status: string;
-            datetime: string;
-        }>;
-        amount?: null | number;
-        currency_id?: number;
+        [key: string]: unknown;
     };
     user?: EmployeeShort | null;
     author?: EmployeeShort | null;
+    approvers?: Array<UserRequestApprover>;
 };
+
+export type UserRequestPeriod = {
+    date_start: null | string;
+    date_end: null | string;
+};
+
+export type UserRequestApprover = {
+    id: number;
+    external_id: null | string;
+    code: null | string;
+    first_name: string;
+    middle_name: null | string;
+    last_name: null | string;
+    status: string;
+    decided_at: null | string;
+};
+
+export type EmployeeRef = {
+    id: number;
+    external_id: null | string;
+};
+
+export type Company = {
+    id: number;
+    title: string;
+};
+
+export type DismissalReason = {
+    id: number;
+    title: string;
+};
+
+export type AttendanceRecord = {
+    id: number;
+    user_id: number;
+    location_id: number | null;
+    datetime: string;
+    status: string;
+    source: string;
+    latitude: null | number;
+    longitude: null | number;
+    address: null | string;
+    comment: null | string;
+    created_at: null | string;
+    user?: EmployeeShort | null;
+    location?: Location | null;
+    attachments?: Array<Attachment>;
+};
+
+export type AttendanceOutcome = {
+    user_id: number;
+    datetime: string;
+    status: string;
+    id: number;
+    result: string;
+};
+
+export type UploadedFile = {
+    id: number;
+    name: string;
+    format: string;
+    url: string;
+    created_at: string;
+};
+
+export type DocumentSignature = {
+    state: string;
+    completed_at: null | string;
+};
+
+export type WebhookAuth = {
+    type: string;
+    username: null | string;
+};
+
+export type Payslip = {
+    id: number;
+    user: EmployeeRef;
+    author_id: number | null;
+    period: PayslipPeriod;
+    status: string;
+    currency: null | string;
+    take_home: null | number;
+    ctc: null | number;
+    salary: PayslipSalary;
+    additions: Array<PayslipLine>;
+    deductions: Array<PayslipLine>;
+    allowances: Array<PayslipLine>;
+    loan_repaid: number;
+    updated_at: null | string;
+};
+
+export type PayslipPeriod = {
+    from: string;
+    to: string;
+    month: null | string;
+};
+
+export type PayslipSalary = {
+    basic_rate: null | number;
+    basic_type: null | string;
+    work_days: number | null;
+    worked_days: number | null;
+};
+
+export type TimesheetDay = {
+    date: string;
+    user: EmployeeIdentity;
+    planned: TimesheetPlan | null;
+    actual?: TimesheetActual;
+    variance?: TimesheetVariance;
+};
+
+export type TimesheetPlan = {
+    schedule_id: number;
+    type: string;
+    leave_type: null | string;
+    is_split: boolean;
+    timezone: null | string;
+    start: null | string;
+    end: null | string;
+    time_planned: number;
+    break_time: number;
+    grace_start: number;
+    grace_end: number;
+    shifts: Array<TimesheetPlanShift>;
+    location_id: number | null;
+    department_id: number | null;
+    position_id: number | null;
+    location?: EntityRef | null;
+    department?: EntityRef | null;
+    position?: EntityRef | null;
+};
+
+export type TimesheetPlanShift = {
+    id: number;
+    code: null | string;
+    start: null | string;
+    end: null | string;
+    time_planned: number;
+    location_id: number | null;
+    department_id: number | null;
+    position_id: number | null;
+    location?: EntityRef | null;
+    department?: EntityRef | null;
+    position?: EntityRef | null;
+};
+
+export type TimesheetActual = {
+    in: null | string;
+    out: null | string;
+    time_worked: number;
+    time_break: number;
+    time_worked_day_off: number;
+    time_night: number;
+    shifts: Array<TimesheetActualShift>;
+};
+
+export type TimesheetActualShift = {
+    id: number;
+    in: null | string;
+    out: null | string;
+    time_worked: number;
+};
+
+export type TimesheetVariance = {
+    time_late: number;
+    time_early_left: number;
+    time_overworked: number;
+    time_underworked: number;
+};
+
+export type TimesheetPageMeta = {
+    users_per_page: number;
+    next_cursor: null | string;
+    prev_cursor: null | string;
+};
+
+/**
+ * A webhook event name: one this version knows, or one the API added since.
+ */
+export type WebhooksEvent = 'user.created' | 'user.updated' | 'user.deleted' | 'user.restored' | 'user.purged' | 'location.created' | 'location.updated' | 'location.deleted' | 'department.created' | 'department.updated' | 'department.deleted' | 'position.created' | 'position.updated' | 'position.deleted' | 'task.created' | 'task.completed' | 'task.approved' | 'task.rejected' | 'task.reopened' | 'task.deleted' | 'checklist.created' | 'checklist.completed' | 'checklist.approved' | 'checklist.rejected' | 'checklist.deleted' | 'document.signed' | 'document.rejected' | 'document.revoked' | 'document.annulled' | 'payslip.approved' | 'payslip.deleted' | (string & {});
 
 export type GetCompanyV3AttendanceData = {
     body?: never;
@@ -711,6 +870,10 @@ export type GetCompanyV3AttendanceData = {
          */
         sources?: Array<'device' | 'mobile' | 'frontend' | 'api' | 'system'> | null;
         /**
+         * Only marks written at or after this instant (ISO 8601), whatever day they are for; `created_at` says when each reached us, null on marks written before it was recorded. A mark's time and direction never change, but a device sending one again can rewrite its location and zone without changing `created_at`. A deleted mark is no longer listed, so polling cannot see a deletion: read the window again without `updated_since` and drop the ids it no longer lists.
+         */
+        updated_since?: string | null;
+        /**
          * Relations to load, comma-separated. Anything not named is absent from the answer rather than null.
          */
         include?: Array<'user' | 'location' | 'attachments'> | null;
@@ -748,21 +911,7 @@ export type GetCompanyV3AttendanceResponses = {
      * Success
      */
     200: {
-        data: Array<{
-            id: number;
-            user_id: number;
-            location_id: number | null;
-            datetime: string;
-            status: string;
-            source: string;
-            latitude: null | number;
-            longitude: null | number;
-            address: null | string;
-            comment: null | string;
-            user?: EmployeeShort;
-            location?: Location | null;
-            attachments?: Array<Attachment>;
-        }>;
+        data: Array<AttendanceRecord>;
         links: PageLinks;
         meta: PageMeta;
     };
@@ -837,13 +986,7 @@ export type PostCompanyV3AttendanceResponses = {
      * Success
      */
     200: {
-        data: Array<{
-            user_id: number;
-            datetime: string;
-            status: string;
-            id: number;
-            result: string;
-        }>;
+        data: Array<AttendanceOutcome>;
     };
 };
 
@@ -1065,6 +1208,12 @@ export type PostCompanyV3ChecklistsData = {
             }>;
         }>;
     };
+    headers?: {
+        /**
+         * A value you choose, unique per attempt. Send the same one when retrying and the first answer is replayed instead of the write happening twice. Optional.
+         */
+        'Idempotency-Key'?: string;
+    };
     path?: never;
     query?: never;
     url: '/company/v3/checklists';
@@ -1083,6 +1232,10 @@ export type PostCompanyV3ChecklistsErrors = {
      * No such row in the calling company — code `not_found`
      */
     404: Refusal;
+    /**
+     * The `Idempotency-Key` belongs to a different request — code `idempotency_key_reused` — or to one still running — code `idempotency_key_in_flight`
+     */
+    409: Refusal;
     /**
      * Refused; `error.code` says why and `error.errors` names the fields
      */
@@ -1763,6 +1916,12 @@ export type PostCompanyV3FilesData = {
          */
         name?: string | null;
     };
+    headers?: {
+        /**
+         * A value you choose, unique per attempt. Send the same one when retrying and the first answer is replayed instead of the write happening twice. Optional.
+         */
+        'Idempotency-Key'?: string;
+    };
     path?: never;
     query?: never;
     url: '/company/v3/files';
@@ -1782,6 +1941,10 @@ export type PostCompanyV3FilesErrors = {
      */
     404: Refusal;
     /**
+     * The `Idempotency-Key` belongs to a different request — code `idempotency_key_reused` — or to one still running — code `idempotency_key_in_flight`
+     */
+    409: Refusal;
+    /**
      * Refused; `error.code` says why and `error.errors` names the fields
      */
     422: ValidationRefusal;
@@ -1798,13 +1961,7 @@ export type PostCompanyV3FilesResponses = {
      * Created
      */
     201: {
-        data: {
-            id: number;
-            name: string;
-            format: string;
-            url: string;
-            created_at: string;
-        };
+        data: UploadedFile;
     };
 };
 
@@ -2099,10 +2256,7 @@ export type GetCompanyV3MeResponses = {
      * Success
      */
     200: {
-        data: {
-            id: number;
-            title: string;
-        };
+        data: Company;
     };
 };
 
@@ -2170,34 +2324,7 @@ export type GetCompanyV3PayrollPayslipsResponses = {
      * Success
      */
     200: {
-        data: Array<{
-            id: number;
-            user: {
-                id: number;
-                external_id: null | string;
-            };
-            author_id: number;
-            period: {
-                from: string;
-                to: string;
-                month: string;
-            };
-            status: string;
-            currency: null | string;
-            take_home: number;
-            ctc: number;
-            salary: {
-                basic_rate: null | number;
-                basic_type: null | string;
-                work_days: number | null;
-                worked_days: number | null;
-            };
-            additions: Array<PayslipLine>;
-            deductions: Array<PayslipLine>;
-            allowances: Array<PayslipLine>;
-            loan_repaid: number;
-            updated_at: string;
-        }>;
+        data: Array<Payslip>;
         meta: PageMeta;
     };
 };
@@ -2304,7 +2431,7 @@ export type PostCompanyV3PayrollSingleAdjustmentsData = {
     };
     headers?: {
         /**
-         * A value you choose, unique per attempt. Send the same one when retrying and the first answer is replayed instead of the write happening twice. Optional, and only on the writes that carry no key of your own.
+         * A value you choose, unique per attempt. Send the same one when retrying and the first answer is replayed instead of the write happening twice. Optional.
          */
         'Idempotency-Key'?: string;
     };
@@ -2326,6 +2453,10 @@ export type PostCompanyV3PayrollSingleAdjustmentsErrors = {
      * No such row in the calling company — code `not_found`
      */
     404: Refusal;
+    /**
+     * The `Idempotency-Key` belongs to a different request — code `idempotency_key_reused` — or to one still running — code `idempotency_key_in_flight`
+     */
+    409: Refusal;
     /**
      * Refused; `error.code` says why and `error.errors` names the fields
      */
@@ -2756,7 +2887,7 @@ export type PostCompanyV3SchedulesData = {
     };
     headers?: {
         /**
-         * A value you choose, unique per attempt. Send the same one when retrying and the first answer is replayed instead of the write happening twice. Optional, and only on the writes that carry no key of your own.
+         * A value you choose, unique per attempt. Send the same one when retrying and the first answer is replayed instead of the write happening twice. Optional.
          */
         'Idempotency-Key'?: string;
     };
@@ -2778,6 +2909,10 @@ export type PostCompanyV3SchedulesErrors = {
      * No such row in the calling company — code `not_found`
      */
     404: Refusal;
+    /**
+     * The `Idempotency-Key` belongs to a different request — code `idempotency_key_reused` — or to one still running — code `idempotency_key_in_flight`
+     */
+    409: Refusal;
     /**
      * Refused; `error.code` says why and `error.errors` names the fields
      */
@@ -3120,6 +3255,58 @@ export type PostCompanyV3TasksUpsertResponses = {
 
 export type PostCompanyV3TasksUpsertResponse = PostCompanyV3TasksUpsertResponses[keyof PostCompanyV3TasksUpsertResponses];
 
+export type DeleteCompanyV3TasksByIdData = {
+    body?: never;
+    path: {
+        /**
+         * The id of the row, as this API issued it.
+         */
+        id: number;
+    };
+    query?: never;
+    url: '/company/v3/tasks/{id}';
+};
+
+export type DeleteCompanyV3TasksByIdErrors = {
+    /**
+     * No token, or one this surface does not accept — code `unauthenticated`
+     */
+    401: Refusal;
+    /**
+     * A token without the company ability — code `forbidden`; a key without the scope the operation needs — code `insufficient_scope`
+     */
+    403: Refusal;
+    /**
+     * No such row in the calling company — code `not_found`
+     */
+    404: Refusal;
+    /**
+     * Response
+     */
+    409: Refusal;
+    /**
+     * Refused; `error.code` says why and `error.errors` names the fields
+     */
+    422: ValidationRefusal;
+    /**
+     * Rate limited; `Retry-After` says when — code `rate_limited`
+     */
+    429: Refusal;
+};
+
+export type DeleteCompanyV3TasksByIdError = DeleteCompanyV3TasksByIdErrors[keyof DeleteCompanyV3TasksByIdErrors];
+
+export type DeleteCompanyV3TasksByIdResponses = {
+    /**
+     * Success
+     */
+    200: {
+        data: DeleteOutcome;
+    };
+};
+
+export type DeleteCompanyV3TasksByIdResponse = DeleteCompanyV3TasksByIdResponses[keyof DeleteCompanyV3TasksByIdResponses];
+
 export type GetCompanyV3TasksByIdData = {
     body?: never;
     path: {
@@ -3247,67 +3434,8 @@ export type GetCompanyV3TimesheetsResponses = {
      * Success
      */
     200: {
-        data: Array<{
-            date: string;
-            user: EmployeeIdentity;
-            planned: null | {
-                schedule_id: number;
-                type: string;
-                leave_type: null | string;
-                is_split: boolean;
-                timezone: string;
-                start: string;
-                end: string;
-                time_planned: number;
-                break_time: number;
-                grace_start: number;
-                grace_end: number;
-                shifts: Array<{
-                    id: number;
-                    code: null | string;
-                    start: string;
-                    end: string;
-                    time_planned: number;
-                    location_id: number | null;
-                    department_id: number | null;
-                    position_id: number | null;
-                    location?: EntityRef | null;
-                    department?: EntityRef | null;
-                    position?: EntityRef | null;
-                }>;
-                location_id: number | null;
-                department_id: number | null;
-                position_id: number | null;
-                location?: EntityRef | null;
-                department?: EntityRef | null;
-                position?: EntityRef | null;
-            };
-            actual?: {
-                in: null | string;
-                out: null | string;
-                time_worked: number;
-                time_break: number;
-                time_worked_day_off: number;
-                time_night: number;
-                shifts: Array<{
-                    id: number;
-                    in: string;
-                    out: string;
-                    time_worked: number;
-                }>;
-            };
-            variance?: {
-                time_late: number;
-                time_early_left: number;
-                time_overworked: number;
-                time_underworked: number;
-            };
-        }>;
-        meta: {
-            users_per_page: number;
-            next_cursor: null | string;
-            prev_cursor: null | string;
-        };
+        data: Array<TimesheetDay>;
+        meta: TimesheetPageMeta;
     };
 };
 
@@ -3580,7 +3708,7 @@ export type GetCompanyV3UserRequestsData = {
         /**
          * Relations to load, comma-separated. Anything not named is absent from the answer rather than null.
          */
-        include?: Array<'content' | 'user' | 'author'> | null;
+        include?: Array<'content' | 'user' | 'author' | 'approvers'> | null;
     };
     url: '/company/v3/user-requests';
 };
@@ -3631,7 +3759,12 @@ export type GetCompanyV3UserRequestsByIdData = {
          */
         id: number;
     };
-    query?: never;
+    query?: {
+        /**
+         * Relations to load, comma-separated. Anything not named is absent from the answer rather than null.
+         */
+        include?: Array<'content' | 'user' | 'author' | 'approvers'> | null;
+    };
     url: '/company/v3/user-requests/{id}';
 };
 
@@ -4127,7 +4260,7 @@ export type PostCompanyV3WebhooksData = {
         /**
          * Which events this endpoint receives. At least one, and no repeats.
          */
-        events: Array<'user.created' | 'user.updated' | 'user.deleted' | 'user.restored' | 'user.purged' | 'location.created' | 'location.updated' | 'location.deleted' | 'department.created' | 'department.updated' | 'department.deleted' | 'position.created' | 'position.updated' | 'position.deleted' | 'task.created' | 'task.completed' | 'task.approved' | 'task.rejected' | 'task.reopened' | 'task.deleted' | 'checklist.created' | 'checklist.completed' | 'checklist.approved' | 'checklist.rejected' | 'checklist.deleted' | 'document.signed' | 'document.rejected' | 'document.revoked' | 'document.annulled' | 'payslip.approved' | 'payslip.deleted'>;
+        events: Array<WebhooksEvent>;
         /**
          * Send deliveries with HTTP basic authentication. Not alongside `auth_token`.
          */
@@ -4152,7 +4285,7 @@ export type PostCompanyV3WebhooksData = {
     };
     headers?: {
         /**
-         * A value you choose, unique per attempt. Send the same one when retrying and the first answer is replayed instead of the write happening twice. Optional, and only on the writes that carry no key of your own.
+         * A value you choose, unique per attempt. Send the same one when retrying and the first answer is replayed instead of the write happening twice. Optional.
          */
         'Idempotency-Key'?: string;
     };
@@ -4174,6 +4307,10 @@ export type PostCompanyV3WebhooksErrors = {
      * No such row in the calling company — code `not_found`
      */
     404: Refusal;
+    /**
+     * The `Idempotency-Key` belongs to a different request — code `idempotency_key_reused` — or to one still running — code `idempotency_key_in_flight`
+     */
+    409: Refusal;
     /**
      * Refused; `error.code` says why and `error.errors` names the fields
      */
@@ -4216,7 +4353,7 @@ export type GetCompanyV3WebhooksDeliveriesData = {
         /**
          * Only deliveries of these events.
          */
-        events?: Array<'user.created' | 'user.updated' | 'user.deleted' | 'user.restored' | 'user.purged' | 'location.created' | 'location.updated' | 'location.deleted' | 'department.created' | 'department.updated' | 'department.deleted' | 'position.created' | 'position.updated' | 'position.deleted' | 'task.created' | 'task.completed' | 'task.approved' | 'task.rejected' | 'task.reopened' | 'task.deleted' | 'checklist.created' | 'checklist.completed' | 'checklist.approved' | 'checklist.rejected' | 'checklist.deleted' | 'document.signed' | 'document.rejected' | 'document.revoked' | 'document.annulled' | 'payslip.approved' | 'payslip.deleted'> | null;
+        events?: Array<WebhooksEvent> | null;
         /**
          * Only deliveries that were accepted (`true`) or that were not (`false`).
          */
@@ -4327,7 +4464,7 @@ export type PostCompanyV3WebhooksDeliveriesByIdRedeliverData = {
     body?: never;
     headers?: {
         /**
-         * A value you choose, unique per attempt. Send the same one when retrying and the first answer is replayed instead of the write happening twice. Optional, and only on the writes that carry no key of your own.
+         * A value you choose, unique per attempt. Send the same one when retrying and the first answer is replayed instead of the write happening twice. Optional.
          */
         'Idempotency-Key'?: string;
     };
@@ -4354,6 +4491,10 @@ export type PostCompanyV3WebhooksDeliveriesByIdRedeliverErrors = {
      * No such row in the calling company — code `not_found`
      */
     404: Refusal;
+    /**
+     * The `Idempotency-Key` belongs to a different request — code `idempotency_key_reused` — or to one still running — code `idempotency_key_in_flight`
+     */
+    409: Refusal;
     /**
      * Refused; `error.code` says why and `error.errors` names the fields
      */
@@ -4414,7 +4555,7 @@ export type GetCompanyV3WebhooksEventsResponses = {
      * Success
      */
     200: {
-        data: Array<string>;
+        data: Array<WebhooksEvent>;
     };
 };
 
@@ -4533,7 +4674,7 @@ export type PutCompanyV3WebhooksByIdData = {
         /**
          * Which events this endpoint receives. At least one, and no repeats.
          */
-        events: Array<'user.created' | 'user.updated' | 'user.deleted' | 'user.restored' | 'user.purged' | 'location.created' | 'location.updated' | 'location.deleted' | 'department.created' | 'department.updated' | 'department.deleted' | 'position.created' | 'position.updated' | 'position.deleted' | 'task.created' | 'task.completed' | 'task.approved' | 'task.rejected' | 'task.reopened' | 'task.deleted' | 'checklist.created' | 'checklist.completed' | 'checklist.approved' | 'checklist.rejected' | 'checklist.deleted' | 'document.signed' | 'document.rejected' | 'document.revoked' | 'document.annulled' | 'payslip.approved' | 'payslip.deleted'>;
+        events: Array<WebhooksEvent>;
         /**
          * Send deliveries with HTTP basic authentication. Not alongside `auth_token`.
          */
@@ -4606,7 +4747,7 @@ export type PostCompanyV3WebhooksByIdSecretData = {
     body?: never;
     headers?: {
         /**
-         * A value you choose, unique per attempt. Send the same one when retrying and the first answer is replayed instead of the write happening twice. Optional, and only on the writes that carry no key of your own.
+         * A value you choose, unique per attempt. Send the same one when retrying and the first answer is replayed instead of the write happening twice. Optional.
          */
         'Idempotency-Key'?: string;
     };
@@ -4633,6 +4774,10 @@ export type PostCompanyV3WebhooksByIdSecretErrors = {
      * No such row in the calling company — code `not_found`
      */
     404: Refusal;
+    /**
+     * The `Idempotency-Key` belongs to a different request — code `idempotency_key_reused` — or to one still running — code `idempotency_key_in_flight`
+     */
+    409: Refusal;
     /**
      * Refused; `error.code` says why and `error.errors` names the fields
      */

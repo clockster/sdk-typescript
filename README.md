@@ -114,12 +114,14 @@ asking us about a call. `422` adds `error.errors`, naming the fields.
 | `schedules` | `create` `get` `delete` |
 | `attendance` | `list` `record` |
 | `timesheets` | `list` |
-| `tasks` | `list` `get` `upsert` |
+| `tasks` | `list` `get` `upsert` `delete` |
+| `checklists` | `list` `get` `create` `delete` |
 | `documents` | `list` `get` `upsert` `delete` |
 | `files` | `upload` |
 | `payroll.payslips` | `list` |
 | `payroll.singleAdjustments` | `list` `create` `delete` |
 | `userRequests` | `list` `get` |
+| `permissionTemplates` | `list` `get` |
 | `webhooks` | `list` `get` `create` `update` `delete` `rotateSecret` |
 | `webhooks.deliveries` | `list` `get` `redeliver` |
 | `webhooks.events` | `list` |
@@ -208,13 +210,29 @@ app.post('/clockster', express.raw({ type: 'application/json' }), (request, resp
 - Pass the **raw bytes**. Re-serialising a parsed object does not reproduce what was signed.
 - Answer **2xx quickly** and do the work afterwards; a timeout is retried.
 - Deduplicate on **`id`**. The same event may arrive twice.
+- Branch on **`event`** with a `default`. It is a `WebhooksEvent`, exported from `@clockster/sdk`:
+  one of the names this version knows, or one the API added since.
 
 Deliveries older than five minutes are refused as replays; `toleranceSeconds` changes that.
 
+## Compatibility
+
+From 1.0.0 this package follows semantic versioning.
+
+- Within 1.x nothing you call or name is removed, and no type narrows. A type renamed in a later 1.x keeps its
+  old name as a deprecated alias until 2.0.
+- New operations, fields, parameters, enum values and webhook events arrive in minor releases. Code that switches
+  on an enum value or an event name keeps a default branch: the API adds values without a new major.
+- Raising the minimum Node version (now 22) ships in a minor release and is announced in the changelog.
+- Requests are not retried unless you turn retries on.
+- A webhook's `data` stays the object the API sends. Typed data, when it comes, arrives beside it without a break.
+- The API itself changes on the server: those changes reach you whether or not you update, and each release's
+  «Changed in the API» lists them.
+
 ## Versioning
 
-Semver, independent of the API version. This package targets Company API v3; a new API version is a
-major release here, not a second package.
+The version is this package's own, independent of the API's. This package targets Company API v3; a
+new API version is a major release here, not a second package.
 
 ## Development
 
@@ -230,6 +248,9 @@ npm test
 
 CI checks that the committed client is what the committed specification produces, and that every
 operation is reachable on it. Drift against the deployed API is checked nightly.
+
+When a regeneration renames an exported type, add the old name and the new one to
+`scripts/renamed-exports.json`; `npm run generate` keeps the old name as a deprecated alias.
 
 ## Licence
 

@@ -57,7 +57,7 @@ jobs:
 
       - run: npm ci
 
-      # The committed client must be what the committed specification produces.
+      # The committed client and aliases must be what the committed specification and table produce.
       - run: npm run generate
 
-      - run: git diff --exit-code -- src/generated || (echo '::error::src/generated is stale. Run `npm run generate`.' && exit 1)
+      - run: git diff --exit-code -- src/generated src/deprecated.gen.ts || (echo '::error::Generated code is stale. Run `npm run generate`.' && exit 1)
