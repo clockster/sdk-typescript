@@ -61,3 +61,40 @@ jobs:
       - run: npm run generate
 
       - run: git diff --exit-code -- src/generated src/deprecated.gen.ts || (echo '::error::Generated code is stale. Run `npm run generate`.' && exit 1)
+
+  compat:
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    steps:
+      # The whole history and its tags: the base is the last v* tag HEAD reaches.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+
+      - run: npm ci
+
+      # A change that breaks code written against the last release fails, unless the version in
+      # package.json raises the major.
+      - name: Compare the API with the last release
+        run: |
+          base="$(git describe --tags --abbrev=0 --match 'v*')"
+          declared="$(node -p "require('./package.json').version")"
+          status=0
+
+          node scripts/check-compat.ts "$base" > "$RUNNER_TEMP/compat.md" || status=$?
+          [ "$status" -le 1 ] || exit "$status"
+          tee -a "$GITHUB_STEP_SUMMARY" < "$RUNNER_TEMP/compat.md"
+
+          if [ "$status" -ne 0 ]; then
+            if [ "${declared%%.*}" -gt "$(echo "${base#v}" | cut -d. -f1)" ]; then
+              echo "::notice::Breaking changes against $base are allowed: $declared raises the major version."
+            else
+              echo "::error::Breaking changes against $base. Undo them, or raise the major version."
+              exit 1
+            fi
+          fi
