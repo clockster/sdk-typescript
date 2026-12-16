@@ -63,7 +63,8 @@ jobs:
       - run: git diff --exit-code -- src/generated src/deprecated.gen.ts || (echo '::error::Generated code is stale. Run `npm run generate`.' && exit 1)
 
   compat:
-    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
+    # Unlike the jobs above it runs on a same-repository pull request too: a required check skipped
+    # there would count as passed.
     runs-on: ubuntu-latest
     steps:
       # The whole history and its tags: the base is the last v* tag HEAD reaches.
