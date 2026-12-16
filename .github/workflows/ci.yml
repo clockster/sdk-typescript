@@ -45,7 +45,8 @@ jobs:
       - run: npm run check:operations
 
   generated:
-    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
+    # Unlike check it runs on a same-repository pull request too: a required check skipped there
+    # would count as passed.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
