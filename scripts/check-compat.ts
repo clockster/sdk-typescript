@@ -42,6 +42,7 @@ interface Side {
 interface Report {
   breaks: Set<string>;
   added: string[];
+  changed: Set<string>;
 }
 
 function run(command: string, args: string[], cwd: string): void {
@@ -72,11 +73,12 @@ function side(dir: string): Side {
 }
 
 function compare(old: Side, now: Side, probe: string): Report {
-  const report: Report = { breaks: new Set(), added: [] };
+  const report: Report = { breaks: new Set(), added: [], changed: new Set() };
   const program = ts.createProgram([...old.entries.values(), ...now.entries.values()], OPTIONS);
   const checker = program.getTypeChecker();
   const lines = [...HELPERS];
   const labels = new Map<number, string>();
+  const altered = new Map<number, string>();
   const roles = new Map<ts.Symbol, Set<Role>>();
   const marked = { sent: new Set<ts.Type>(), read: new Set<ts.Type>() };
   const walked = new Map<ts.Type, Set<ts.Type>>();
@@ -84,8 +86,10 @@ function compare(old: Side, now: Side, probe: string): Report {
   const resolve = (symbol: ts.Symbol): ts.Symbol =>
     symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
 
-  const ours = (symbol: ts.Symbol): boolean =>
-    (symbol.declarations ?? []).some((node) => node.getSourceFile().fileName.startsWith(old.dist));
+  const within = (dist: string) => (symbol: ts.Symbol): boolean =>
+    (symbol.declarations ?? []).some((node) => node.getSourceFile().fileName.startsWith(dist));
+
+  const ours = within(old.dist);
 
   const visible = (symbol: ts.Symbol): boolean => {
     const node = symbol.declarations?.[0];
@@ -111,6 +115,12 @@ function compare(old: Side, now: Side, probe: string): Report {
   const check = (label: string, target: string, source: string): void => {
     labels.set(lines.length, label);
     lines.push(`{ const _: ${target} = null as unknown as ${source}; }`);
+  };
+
+  // The reverse of a check: failing it breaks nothing, but the declaration is no longer the same.
+  const differs = (label: string, target: string, source: string): void => {
+    altered.set(lines.length, label);
+    lines.push(`{ const _: ${source} = null as unknown as ${target}; }`);
   };
 
   // Which exported types the release's code sends and which it reads, by where they appear.
@@ -222,6 +232,7 @@ function compare(old: Side, now: Side, probe: string): Report {
 
     for (const variant of variants) {
       check(`${label}${variant}()`, `Fn<typeof ${o}${variant}>`, `Fn<typeof ${n}${variant}>`);
+      differs(`${label}${variant}()`, `Fn<typeof ${o}${variant}>`, `Fn<typeof ${n}${variant}>`);
     }
   };
 
@@ -251,6 +262,7 @@ function compare(old: Side, now: Side, probe: string): Report {
       } else {
         mark(type, 'read');
         check(path, `typeof ${o}.${member.name}`, `typeof ${n}.${member.name}`);
+        differs(path, `typeof ${o}.${member.name}`, `typeof ${n}.${member.name}`);
       }
     }
 
@@ -267,6 +279,59 @@ function compare(old: Side, now: Side, probe: string): Report {
         .filter((member) => member.isStringLiteral() || member.isNumberLiteral())
         .map((member) => JSON.stringify((member as ts.LiteralType).value)),
     );
+
+  const fresh = within(now.dist);
+
+  const named = (type: ts.Type): boolean =>
+    type.aliasSymbol !== undefined || (type.isClassOrInterface() && fresh(type.symbol));
+
+  // Keys and values a type gained, which no assignment sees. A named type is walked under its name.
+  const grown = (was: ts.Type, is: ts.Type, path: string, depth = 0): void => {
+    const from = checker.getNonNullableType(was);
+    const to = checker.getNonNullableType(is);
+
+    if (depth > 10) {
+      return;
+    }
+
+    if (checker.isArrayType(from) && checker.isArrayType(to)) {
+      const [element] = checker.getTypeArguments(from as ts.TypeReference);
+      const [counterpart] = checker.getTypeArguments(to as ts.TypeReference);
+
+      if (element && counterpart && !named(counterpart)) {
+        grown(element, counterpart, `${path}[]`, depth + 1);
+      }
+
+      return;
+    }
+
+    if (to.isUnion()) {
+      const had = literals(from);
+
+      for (const literal of literals(to)) {
+        if (!had.has(literal)) {
+          report.added.push(`\`${path}\` value ${literal}`);
+        }
+      }
+
+      return;
+    }
+
+    if (to.getCallSignatures().length > 0) {
+      return;
+    }
+
+    for (const property of to.getProperties().filter(fresh)) {
+      const counterpart = from.getProperty(property.name);
+      const type = checker.getTypeOfSymbol(property);
+
+      if (!counterpart) {
+        report.added.push(`\`${path}.${property.name}\``);
+      } else if (!named(checker.getNonNullableType(type))) {
+        grown(checker.getTypeOfSymbol(counterpart), type, `${path}.${property.name}`, depth + 1);
+      }
+    }
+  };
 
   const arity = (symbol: ts.Symbol): string => {
     const node = symbol.declarations?.[0];
@@ -361,6 +426,11 @@ function compare(old: Side, now: Side, probe: string): Report {
           `ConstructorParameters<typeof ${N}.${name}>`,
           `ConstructorParameters<typeof ${O}.${name}>`,
         );
+        differs(
+          `new ${label}()`,
+          `ConstructorParameters<typeof ${N}.${name}>`,
+          `ConstructorParameters<typeof ${O}.${name}>`,
+        );
 
         if (!reached.has(symbol)) {
           const was = checker.getDeclaredTypeOfSymbol(symbol);
@@ -374,10 +444,12 @@ function compare(old: Side, now: Side, probe: string): Report {
           checker.getTypeOfSymbol(counterpart).getCallSignatures(),
         );
         check(`${label}()`, `typeof ${O}.${name}`, `typeof ${N}.${name}`);
+        differs(`${label}()`, `typeof ${O}.${name}`, `typeof ${N}.${name}`);
       } else if (symbol.flags & ts.SymbolFlags.Variable) {
         // By its kind rather than its value, or every release would break VERSION.
         mark(checker.getTypeOfSymbol(symbol), 'read');
         check(label, `Widen<typeof ${O}.${name}>`, `Widen<typeof ${N}.${name}>`);
+        differs(label, `Widen<typeof ${O}.${name}>`, `Widen<typeof ${N}.${name}>`);
       } else if (type) {
         types.push(() => {
           const args = arity(symbol);
@@ -393,14 +465,24 @@ function compare(old: Side, now: Side, probe: string): Report {
           }
 
           // Named but reached from nothing: read, as an answer's part is.
-          if (role.size === 0 || role.has('read')) {
+          const read = role.size === 0 || role.has('read');
+
+          if (read) {
             check(label, `${O}.${name}${args}`, `${N}.${name}${args}`);
           }
 
           if (role.has('sent')) {
             check(`${label} (sent)`, `${N}.${name}${args}`, `${O}.${name}${args}`);
             keys(declared, checker.getDeclaredTypeOfSymbol(counterpart), label);
+          } else {
+            differs(label, `${O}.${name}${args}`, `${N}.${name}${args}`);
           }
+
+          if (!read) {
+            differs(`${label} (sent)`, `${N}.${name}${args}`, `${O}.${name}${args}`);
+          }
+
+          grown(declared, checker.getDeclaredTypeOfSymbol(counterpart), label);
         });
       }
     }
@@ -429,20 +511,21 @@ function compare(old: Side, now: Side, probe: string): Report {
   const source = compiled.getSourceFile(probe)!;
 
   for (const diagnostic of ts.getPreEmitDiagnostics(compiled, source)) {
-    const at = diagnostic.start ?? 0;
-    const label = labels.get(source.getLineAndCharacterOfPosition(at).line);
+    const line = source.getLineAndCharacterOfPosition(diagnostic.start ?? 0).line;
+    const label = labels.get(line);
+    const change = altered.get(line);
     const message = ts
       .flattenDiagnosticMessageText(diagnostic.messageText, '\n')
       .replace(IMPORTED, '')
       .split('\n')
       .map((part) => part.trim());
 
-    if (!label) {
+    if (!label && !change) {
       throw new Error(`The comparison does not compile: ${message.join(' ')}`);
     }
 
     // The label says what; the last line of the chain says which part.
-    report.breaks.add(`\`${label}\`: ${message.at(-1)}`);
+    (label ? report.breaks : report.changed).add(`\`${label ?? change}\`: ${message.at(-1)}`);
   }
 
   return report;
@@ -452,8 +535,12 @@ function render(tag: string, report: Report): string {
   const list = (items: Iterable<string>): string => [...items].map((item) => `- ${item}`).join('\n');
   const breaks = report.breaks.size === 0 ? 'No breaking change.' : list(report.breaks);
   const added = report.added.length === 0 ? '' : `\n\nAdded:\n\n${list(report.added)}`;
+  // Structural types change with every type they hold, so a change is listed only when nothing
+  // added explains it.
+  const changed =
+    report.added.length > 0 || report.changed.size === 0 ? '' : `\n\nChanged:\n\n${list(report.changed)}`;
 
-  return `### API against ${tag}\n\n${breaks}${added}\n`;
+  return `### API against ${tag}\n\n${breaks}${added}${changed}\n`;
 }
 
 const tag = argv[2];
