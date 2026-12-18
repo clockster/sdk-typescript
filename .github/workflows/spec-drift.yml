@@ -1,17 +1,45 @@
 name: Specification drift
 
 # Nightly rather than per pull request: the API deploys on its own schedule, and a change there
-# would otherwise turn unrelated pull requests red.
+# would otherwise turn unrelated pull requests red. A change becomes one pull request from the
+# spec-drift branch: the document, the client generated from it, the next version and a changelog
+# draft. Merging it is the release: the tag workflow tags the version.
 on:
   schedule:
     - cron: '0 3 * * *'
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Stop before pushing; the summary shows what the pull request would carry.
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+
+env:
+  BRANCH: spec-drift
+  GIT_AUTHOR_NAME: github-actions[bot]
+  GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+  GIT_COMMITTER_NAME: github-actions[bot]
+  GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
 
 jobs:
   drift:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # To find the branch's pull request; the app's token writes.
+      pull-requests: read
     steps:
+      # Every tag: the version counts from the last release.
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
 
       - uses: actions/setup-node@v7
         with:
@@ -20,4 +48,168 @@ jobs:
 
       - run: npm ci
 
-      - run: npm run check:spec
+      - name: Read the document the API serves
+        run: |
+          cp openapi/company-v3.json "$RUNNER_TEMP/base.json"
+          npm run spec
+          git diff --quiet -- openapi/company-v3.json || echo 'DRIFTED=true' >> "$GITHUB_ENV"
+
+      # A pull request that already carries this document is left as it is, edits included.
+      - name: Look for the pull request
+        id: open
+        if: env.DRIFTED == 'true' && !inputs.dry_run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          number="$(gh pr list --head "$BRANCH" --state open --json number,isCrossRepository --jq 'map(select(.isCrossRepository | not))[0].number // empty')"
+          echo "number=$number" >> "$GITHUB_OUTPUT"
+
+          if [ -n "$number" ] && git fetch -q origin "$BRANCH" && git show FETCH_HEAD:openapi/company-v3.json | cmp -s - openapi/company-v3.json; then
+            echo 'DRIFTED=false' >> "$GITHUB_ENV"
+            echo "Pull request #$number already carries this document." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Generate the client
+        if: env.DRIFTED == 'true'
+        run: npm run generate
+
+      - name: Install oasdiff
+        if: env.DRIFTED == 'true'
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/oasdiff.tar.gz" https://github.com/oasdiff/oasdiff/releases/download/v1.32.1/oasdiff_1.32.1_linux_amd64.tar.gz
+          echo "7c8939fc49b75ee11fec66a5b83b37a2fca6aee109fed85013b1ba2ac2a1ee7f  $RUNNER_TEMP/oasdiff.tar.gz" | sha256sum -c --quiet
+          tar -xzf "$RUNNER_TEMP/oasdiff.tar.gz" -C "$RUNNER_TEMP" oasdiff
+
+      # The changelog names changes to paths and schemas, the document's own version aside; the
+      # descriptions come from the full diff.
+      - name: List what changed in the API
+        if: env.DRIFTED == 'true'
+        run: |
+          set -o pipefail
+          set -- "$RUNNER_TEMP/base.json" openapi/company-v3.json --strip-prefix-base /company/v3 --strip-prefix-revision /company/v3 --format json
+          "$RUNNER_TEMP/oasdiff" changelog "$@" | jq -r '.[] | select(.id != "api-version-not-bumped") | if .path then "- `\(.operation) \(.path)`: \(.text)" else "- \(.text)" end' > "$RUNNER_TEMP/api.md"
+          "$RUNNER_TEMP/oasdiff" diff "$@" | jq -r -f .github/descriptions.jq >> "$RUNNER_TEMP/api.md"
+
+      - name: Compare the API with the last release
+        if: env.DRIFTED == 'true'
+        run: |
+          base="$(git describe --tags --abbrev=0 --match 'v*')"
+          status=0
+
+          node scripts/check-compat.ts "$base" > "$RUNNER_TEMP/compat.md" || status=$?
+          [ "$status" -le 1 ] || exit "$status"
+
+          echo "BASE=$base" >> "$GITHUB_ENV"
+          echo "STATUS=$status" >> "$GITHUB_ENV"
+
+      # A break is not released: the bot never raises the major version.
+      - name: Choose the version
+        if: env.DRIFTED == 'true'
+        run: |
+          IFS=. read -r major minor patch <<< "${BASE#v}"
+
+          if [ "$STATUS" -ne 0 ]; then
+            echo "TITLE=Resync the document" >> "$GITHUB_ENV"
+          elif grep -qxE 'Added:|Changed:' "$RUNNER_TEMP/compat.md"; then
+            echo "VERSION=$major.$((minor + 1)).0" >> "$GITHUB_ENV"
+            echo "TITLE=Release $major.$((minor + 1)).0" >> "$GITHUB_ENV"
+          else
+            echo "VERSION=$major.$minor.$((patch + 1))" >> "$GITHUB_ENV"
+            echo "TITLE=Release $major.$minor.$((patch + 1))" >> "$GITHUB_ENV"
+          fi
+
+      - name: Set the version
+        if: env.DRIFTED == 'true' && env.VERSION != ''
+        run: |
+          npm version "$VERSION" --no-git-tag-version --ignore-scripts
+          sed -i -E "s/(VERSION = ')[^']+/\1$VERSION/" src/version.ts
+
+      - name: Draft the changelog section
+        if: env.DRIFTED == 'true'
+        run: |
+          {
+            echo "## ${VERSION:-Unreleased}"
+            echo
+
+            if [ -z "$VERSION" ]; then
+              printf '### May break your build\n\n'
+              awk '/^(Added|Changed):$/ { exit } /^- /' "$RUNNER_TEMP/compat.md"
+              echo
+            fi
+
+            if grep -qxE 'Added:|Changed:' "$RUNNER_TEMP/compat.md"; then
+              printf '### Changed in this package\n\n'
+              awk '/^Added:$/ { lead = "New: "; next } /^Changed:$/ { lead = "Changed: "; next } lead != "" && /^- / { print "- " lead substr($0, 3) }' "$RUNNER_TEMP/compat.md"
+            elif [ -n "$VERSION" ]; then
+              echo 'No type or method changes: the documentation this package carries says what the API now does.'
+            fi
+
+            printf '\n### Changed in the API\n\nReaches you whether or not you update this package.\n\n'
+            cat "$RUNNER_TEMP/api.md"
+          } > "$RUNNER_TEMP/section.md"
+
+          awk -v section="$RUNNER_TEMP/section.md" '
+            !done && /^## / { while ((getline line < section) > 0) print line; print ""; done = 1 }
+            { print }
+          ' CHANGELOG.md > "$RUNNER_TEMP/CHANGELOG.md"
+          mv "$RUNNER_TEMP/CHANGELOG.md" CHANGELOG.md
+
+      - name: Commit
+        if: env.DRIFTED == 'true'
+        run: |
+          git reset -q --soft "$GITHUB_SHA"
+          git add -A
+
+          if [ -n "$VERSION" ]; then
+            git commit -q -m "$TITLE" -m 'Resync the document the API serves. The changelog section is a draft.'
+            echo 'BODY=The document the API serves, the client generated from it and a changelog draft to edit before merging. Merging tags the release.' >> "$GITHUB_ENV"
+          else
+            git commit -q -m "$TITLE" -m "It breaks code written against $BASE, so the version is not raised: compat says how."
+            echo "BODY=The document the API serves breaks code written against $BASE: compat says how. The version is left to a person." >> "$GITHUB_ENV"
+          fi
+
+      # A step summary holds 1 MiB.
+      - name: Summarize
+        if: env.DRIFTED == 'true'
+        run: |
+          {
+            echo "## $TITLE"
+            echo
+            if [ -n "$VERSION" ]; then echo "$BASE → $VERSION."; else echo "Breaks code written against $BASE: no version."; fi
+            echo
+            cat "$RUNNER_TEMP/compat.md"
+            printf '\n### Changelog draft\n\n'
+            cat "$RUNNER_TEMP/section.md"
+            printf '\n### Files\n\n```\n'
+            git show --stat --format= HEAD
+            printf '```\n\n<details><summary>The document</summary>\n\n```diff\n'
+            git show --format= HEAD -- openapi/company-v3.json | head -c 600000
+            printf '```\n\n</details>\n'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # The app's token, not this run's: what GITHUB_TOKEN pushes or opens starts no workflow, so the
+      # pull request would get no checks.
+      - uses: actions/create-github-app-token@v3
+        id: app
+        if: env.DRIFTED == 'true' && !inputs.dry_run
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+          # A branch rebuilt on a main whose workflows changed counts as changing them.
+          permission-workflows: write
+
+      - name: Push the branch and open or update its pull request
+        if: env.DRIFTED == 'true' && !inputs.dry_run
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          NUMBER: ${{ steps.open.outputs.number }}
+        run: |
+          git push -q --force "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" "HEAD:refs/heads/$BRANCH"
+
+          if [ -n "$NUMBER" ]; then
+            gh pr edit "$NUMBER" --title "$TITLE" --body "$BODY"
+          else
+            gh pr create --base main --head "$BRANCH" --title "$TITLE" --body "$BODY"
+          fi

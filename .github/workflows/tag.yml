@@ -1,0 +1,42 @@
+name: Tag
+
+# A merge that raises the version is a release: its tag goes on the merge commit and starts the
+# release workflow, so it is pushed with the app's token: a tag GITHUB_TOKEN pushes starts none.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Look for the version's tag
+        id: version
+        run: |
+          tag="v$(node -p "require('./package.json').version")"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          git ls-remote --exit-code --tags origin "refs/tags/$tag" > /dev/null || echo 'missing=true' >> "$GITHUB_OUTPUT"
+
+      - uses: actions/create-github-app-token@v3
+        id: app
+        if: steps.version.outputs.missing == 'true'
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          # A tag on a commit that changed workflows counts as changing them.
+          permission-workflows: write
+
+      - name: Tag the commit
+        if: steps.version.outputs.missing == 'true'
+        env:
+          TOKEN: ${{ steps.app.outputs.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: git push -q "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.git" "$GITHUB_SHA:refs/tags/$TAG"
