@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.1.0
+
+### Changed in this package
+
+- New: `GetCompanyV3DocumentsData.query.types[]` value "asset_transfer_act"
+- New: `PostCompanyV3DocumentsUpsertData.body.documents[].type` value "asset_transfer_act"
+
+### Changed in the API
+
+Reaches you whether or not you update this package.
+
+- `GET /documents`: for the `query` request parameter `types`, the maxItems was increased from `49` to `50`
+- `GET /documents`: added the enum value `asset_transfer_act` to the property `items/` of the `query` request parameter `types`
+- `POST /documents/upsert`: added the new `asset_transfer_act` enum value to the request property `documents/items/type`
+
 ## 1.0.0
 
 The first stable release: from here on this package follows semantic versioning, as
