@@ -154,6 +154,49 @@ export type LeaveSchedule = {
     leave_type: 'annual' | 'unpaid' | 'sick' | 'unpaid_sick' | 'maternity' | 'paternity' | 'special' | 'day_off' | 'compensatory' | 'personal' | 'emergency' | 'unexcused_absence';
 };
 
+export type LeaveRequestInput = {
+    /**
+     * The kind of request, and with it what else the body requires. Only `leave` is filed so far; another kind answers `422`.
+     */
+    type: 'leave' | 'work' | 'general' | 'finance';
+    /**
+     * The employee the leave is for, by id.
+     */
+    user_id: number;
+    /**
+     * The employee's reason, posted in the request's discussion as theirs.
+     */
+    comment?: string | null;
+    /**
+     * Who decides, in order, for an employee whose approval route names no approver but them, or who has none. Ignored when the route names one.
+     */
+    approver_ids?: Array<number> | null;
+    /**
+     * Files uploaded with `POST /company/v3/files` to attach, such as a sick note.
+     */
+    file_ids?: Array<number> | null;
+    /**
+     * What kind of leave it is. `partial_day` takes hours off one worked day.
+     */
+    leave_type: 'annual' | 'unpaid' | 'sick' | 'unpaid_sick' | 'maternity' | 'paternity' | 'special' | 'partial_day' | 'day_off' | 'compensatory' | 'personal' | 'emergency';
+    /**
+     * The days, up to two years apart and in any order. A `partial_day` takes exactly one.
+     */
+    dates: Array<string>;
+    /**
+     * When the hours off begin, as a clock time `HH:MM:SS` read in `timezone`. For a `partial_day` only.
+     */
+    start?: string | null;
+    /**
+     * When the hours off end, as a clock time `HH:MM:SS` read in `timezone`. For a `partial_day` only.
+     */
+    end?: string | null;
+    /**
+     * The fixed offset `start` and `end` are read in, such as `+05:00`. For a `partial_day` only.
+     */
+    timezone?: string | null;
+};
+
 export type Refusal = {
     error: {
         code: string;
@@ -635,6 +678,7 @@ export type UserRequest = {
     type: string;
     subtype: null | string;
     status: string;
+    awaiting_signature: boolean;
     user_id: number | null;
     author_id: number | null;
     period: UserRequestPeriod;
@@ -831,7 +875,7 @@ export type TimesheetPageMeta = {
 /**
  * A webhook event name: one this version knows, or one the API added since.
  */
-export type WebhooksEvent = 'user.created' | 'user.updated' | 'user.deleted' | 'user.restored' | 'user.purged' | 'location.created' | 'location.updated' | 'location.deleted' | 'department.created' | 'department.updated' | 'department.deleted' | 'position.created' | 'position.updated' | 'position.deleted' | 'task.created' | 'task.completed' | 'task.approved' | 'task.rejected' | 'task.reopened' | 'task.deleted' | 'checklist.created' | 'checklist.completed' | 'checklist.approved' | 'checklist.rejected' | 'checklist.deleted' | 'document.signed' | 'document.rejected' | 'document.revoked' | 'document.annulled' | 'payslip.approved' | 'payslip.deleted' | (string & {});
+export type WebhooksEvent = 'user.created' | 'user.updated' | 'user.deleted' | 'user.restored' | 'user.purged' | 'location.created' | 'location.updated' | 'location.deleted' | 'department.created' | 'department.updated' | 'department.deleted' | 'position.created' | 'position.updated' | 'position.deleted' | 'task.created' | 'task.completed' | 'task.approved' | 'task.rejected' | 'task.reopened' | 'task.deleted' | 'checklist.created' | 'checklist.completed' | 'checklist.approved' | 'checklist.rejected' | 'checklist.deleted' | 'document.signed' | 'document.rejected' | 'document.revoked' | 'document.annulled' | 'payslip.approved' | 'payslip.deleted' | 'user_request.created' | 'user_request.approved' | 'user_request.rejected' | 'user_request.cancelled' | (string & {});
 
 export type GetCompanyV3AttendanceData = {
     body?: never;
@@ -3751,6 +3795,59 @@ export type GetCompanyV3UserRequestsResponses = {
 
 export type GetCompanyV3UserRequestsResponse = GetCompanyV3UserRequestsResponses[keyof GetCompanyV3UserRequestsResponses];
 
+export type PostCompanyV3UserRequestsData = {
+    body: LeaveRequestInput;
+    headers?: {
+        /**
+         * A value you choose, unique per attempt. Send the same one when retrying and the first answer is replayed instead of the write happening twice. Optional.
+         */
+        'Idempotency-Key'?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/company/v3/user-requests';
+};
+
+export type PostCompanyV3UserRequestsErrors = {
+    /**
+     * No token, or one this surface does not accept — code `unauthenticated`
+     */
+    401: Refusal;
+    /**
+     * A token without the company ability — code `forbidden`; a key without the scope the operation needs — code `insufficient_scope`
+     */
+    403: Refusal;
+    /**
+     * No such row in the calling company — code `not_found`
+     */
+    404: Refusal;
+    /**
+     * The `Idempotency-Key` belongs to a different request — code `idempotency_key_reused` — or to one still running — code `idempotency_key_in_flight`
+     */
+    409: Refusal;
+    /**
+     * Refused; `error.code` says why and `error.errors` names the fields
+     */
+    422: ValidationRefusal;
+    /**
+     * Rate limited; `Retry-After` says when — code `rate_limited`
+     */
+    429: Refusal;
+};
+
+export type PostCompanyV3UserRequestsError = PostCompanyV3UserRequestsErrors[keyof PostCompanyV3UserRequestsErrors];
+
+export type PostCompanyV3UserRequestsResponses = {
+    /**
+     * Created
+     */
+    201: {
+        data: UserRequest;
+    };
+};
+
+export type PostCompanyV3UserRequestsResponse = PostCompanyV3UserRequestsResponses[keyof PostCompanyV3UserRequestsResponses];
+
 export type GetCompanyV3UserRequestsByIdData = {
     body?: never;
     path: {
@@ -3803,6 +3900,203 @@ export type GetCompanyV3UserRequestsByIdResponses = {
 };
 
 export type GetCompanyV3UserRequestsByIdResponse = GetCompanyV3UserRequestsByIdResponses[keyof GetCompanyV3UserRequestsByIdResponses];
+
+export type PostCompanyV3UserRequestsByIdApproveData = {
+    body: {
+        /**
+         * The approver the request waits on, by id. The key decides as them.
+         */
+        approver_id: number;
+        /**
+         * Their words with the decision, posted in the request's discussion as theirs.
+         */
+        comment?: string | null;
+    };
+    headers?: {
+        /**
+         * A value you choose, unique per attempt. Send the same one when retrying and the first answer is replayed instead of the write happening twice. Optional.
+         */
+        'Idempotency-Key'?: string;
+    };
+    path: {
+        /**
+         * The id of the row, as this API issued it.
+         */
+        id: number;
+    };
+    query?: never;
+    url: '/company/v3/user-requests/{id}/approve';
+};
+
+export type PostCompanyV3UserRequestsByIdApproveErrors = {
+    /**
+     * No token, or one this surface does not accept — code `unauthenticated`
+     */
+    401: Refusal;
+    /**
+     * A token without the company ability — code `forbidden`; a key without the scope the operation needs — code `insufficient_scope`
+     */
+    403: Refusal;
+    /**
+     * No such row in the calling company — code `not_found`
+     */
+    404: Refusal;
+    /**
+     * Response
+     */
+    409: Refusal;
+    /**
+     * Refused; `error.code` says why and `error.errors` names the fields
+     */
+    422: ValidationRefusal;
+    /**
+     * Rate limited; `Retry-After` says when — code `rate_limited`
+     */
+    429: Refusal;
+};
+
+export type PostCompanyV3UserRequestsByIdApproveError = PostCompanyV3UserRequestsByIdApproveErrors[keyof PostCompanyV3UserRequestsByIdApproveErrors];
+
+export type PostCompanyV3UserRequestsByIdApproveResponses = {
+    /**
+     * Success
+     */
+    200: {
+        data: UserRequest;
+    };
+};
+
+export type PostCompanyV3UserRequestsByIdApproveResponse = PostCompanyV3UserRequestsByIdApproveResponses[keyof PostCompanyV3UserRequestsByIdApproveResponses];
+
+export type PostCompanyV3UserRequestsByIdCancelData = {
+    body: {
+        /**
+         * Why, posted in the request's discussion as the employee's.
+         */
+        comment?: string | null;
+    };
+    headers?: {
+        /**
+         * A value you choose, unique per attempt. Send the same one when retrying and the first answer is replayed instead of the write happening twice. Optional.
+         */
+        'Idempotency-Key'?: string;
+    };
+    path: {
+        /**
+         * The id of the row, as this API issued it.
+         */
+        id: number;
+    };
+    query?: never;
+    url: '/company/v3/user-requests/{id}/cancel';
+};
+
+export type PostCompanyV3UserRequestsByIdCancelErrors = {
+    /**
+     * No token, or one this surface does not accept — code `unauthenticated`
+     */
+    401: Refusal;
+    /**
+     * A token without the company ability — code `forbidden`; a key without the scope the operation needs — code `insufficient_scope`
+     */
+    403: Refusal;
+    /**
+     * No such row in the calling company — code `not_found`
+     */
+    404: Refusal;
+    /**
+     * Response
+     */
+    409: Refusal;
+    /**
+     * Refused; `error.code` says why and `error.errors` names the fields
+     */
+    422: ValidationRefusal;
+    /**
+     * Rate limited; `Retry-After` says when — code `rate_limited`
+     */
+    429: Refusal;
+};
+
+export type PostCompanyV3UserRequestsByIdCancelError = PostCompanyV3UserRequestsByIdCancelErrors[keyof PostCompanyV3UserRequestsByIdCancelErrors];
+
+export type PostCompanyV3UserRequestsByIdCancelResponses = {
+    /**
+     * Success
+     */
+    200: {
+        data: UserRequest;
+    };
+};
+
+export type PostCompanyV3UserRequestsByIdCancelResponse = PostCompanyV3UserRequestsByIdCancelResponses[keyof PostCompanyV3UserRequestsByIdCancelResponses];
+
+export type PostCompanyV3UserRequestsByIdRejectData = {
+    body: {
+        /**
+         * The approver the request waits on, by id. The key decides as them.
+         */
+        approver_id: number;
+        /**
+         * Their reason, posted in the request's discussion as theirs.
+         */
+        comment?: string | null;
+    };
+    headers?: {
+        /**
+         * A value you choose, unique per attempt. Send the same one when retrying and the first answer is replayed instead of the write happening twice. Optional.
+         */
+        'Idempotency-Key'?: string;
+    };
+    path: {
+        /**
+         * The id of the row, as this API issued it.
+         */
+        id: number;
+    };
+    query?: never;
+    url: '/company/v3/user-requests/{id}/reject';
+};
+
+export type PostCompanyV3UserRequestsByIdRejectErrors = {
+    /**
+     * No token, or one this surface does not accept — code `unauthenticated`
+     */
+    401: Refusal;
+    /**
+     * A token without the company ability — code `forbidden`; a key without the scope the operation needs — code `insufficient_scope`
+     */
+    403: Refusal;
+    /**
+     * No such row in the calling company — code `not_found`
+     */
+    404: Refusal;
+    /**
+     * Response
+     */
+    409: Refusal;
+    /**
+     * Refused; `error.code` says why and `error.errors` names the fields
+     */
+    422: ValidationRefusal;
+    /**
+     * Rate limited; `Retry-After` says when — code `rate_limited`
+     */
+    429: Refusal;
+};
+
+export type PostCompanyV3UserRequestsByIdRejectError = PostCompanyV3UserRequestsByIdRejectErrors[keyof PostCompanyV3UserRequestsByIdRejectErrors];
+
+export type PostCompanyV3UserRequestsByIdRejectResponses = {
+    /**
+     * Success
+     */
+    200: {
+        data: UserRequest;
+    };
+};
+
+export type PostCompanyV3UserRequestsByIdRejectResponse = PostCompanyV3UserRequestsByIdRejectResponses[keyof PostCompanyV3UserRequestsByIdRejectResponses];
 
 export type GetCompanyV3UsersData = {
     body?: never;
