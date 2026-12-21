@@ -39,31 +39,10 @@
 
 Reaches you whether or not you update this package.
 
-- `POST /files`: the endpoint scheme security `companyToken: [user-requests:write]` was added to the API
-- `GET /user-requests`: added the required property `data/items/awaiting_signature` to the response with the `200` status
-- `POST /user-requests`: endpoint added
-- `GET /user-requests/{id}`: added the required property `data/awaiting_signature` to the response with the `200` status
-- `POST /user-requests/{id}/approve`: endpoint added
-- `POST /user-requests/{id}/cancel`: endpoint added
-- `POST /user-requests/{id}/reject`: endpoint added
-- `POST /webhooks`: added the new `user_request.approved` enum value to the request property `events/items/`
-- `POST /webhooks`: added the new `user_request.cancelled` enum value to the request property `events/items/`
-- `POST /webhooks`: added the new `user_request.created` enum value to the request property `events/items/`
-- `POST /webhooks`: added the new `user_request.rejected` enum value to the request property `events/items/`
-- `GET /webhooks/deliveries`: for the `query` request parameter `events`, the maxItems was increased from `31` to `35`
-- `GET /webhooks/deliveries`: added the enum value `user_request.approved` to the property `items/` of the `query` request parameter `events`
-- `GET /webhooks/deliveries`: added the enum value `user_request.cancelled` to the property `items/` of the `query` request parameter `events`
-- `GET /webhooks/deliveries`: added the enum value `user_request.created` to the property `items/` of the `query` request parameter `events`
-- `GET /webhooks/deliveries`: added the enum value `user_request.rejected` to the property `items/` of the `query` request parameter `events`
-- `PUT /webhooks/{id}`: added the new `user_request.approved` enum value to the request property `events/items/`
-- `PUT /webhooks/{id}`: added the new `user_request.cancelled` enum value to the request property `events/items/`
-- `PUT /webhooks/{id}`: added the new `user_request.created` enum value to the request property `events/items/`
-- `PUT /webhooks/{id}`: added the new `user_request.rejected` enum value to the request property `events/items/`
-- The description of `info` now says: **Where there is no such key, send an `Idempotency-Key`.** Seven writes create something with nothing to match a second attempt against — a rota, a leave request, a one-off payroll adjustment, an uploaded file, a webhook endpoint, a rotated secret, a delivery sent again. Creating checklists takes one too, so a retry is answered `created` as the first attempt was, not `exists`; so do approving, rejecting and cancelling a request, so a retry is answered as the first attempt was rather than with `409`.
-- The description of `tags` now says: Leave requests are also filed, decided and cancelled here, on the approval round the apps run.
-- The description of `tags` now says: **What `data` holds** is the subject of the event, with the field names its own endpoint answers: | Events | `data` | | --- | --- | | `user.*` | `id`, `external_id`, `code`, `first_name`, `middle_name`, `last_name`, `photo`, `position_id`, `department_id`, `location_id`, `archived_at` | | `location.*`, `department.*`, `position.*` | `id`, `external_id`, `title` | | `task.*` | `id`, `external_id`, `title`, `status`, `user_id`, `location_id`, `department_id`, `position_id`, `due_date`, `started_at`, `finished_at`, `kpi_plan`, `kpi_fact` | | `checklist.*` | `id`, `external_id`, `title`, `type`, `status`, `template_id`, `locations`, `departments`, `positions`, `user_filters`, `date_start`, `date_end`, `req_approve`, `min_score`, `score_percent`, `started_at`, `completed_at` | | `document.*` | `id`, `external_id`, `user_id`, `author_id`, `party`, `type`, `name`, `parent_document_id`, `signature`, `revoked_at` | | `payslip.*` | `id`, `user`, `period`, `status`, `currency`, `take_home`, `ctc`, `updated_at` | | `user_request.*` | `id`, `type`, `subtype`, `status`, `awaiting_signature`, `user_id`, `author_id`, `period`, `created_at`, `updated_at` | A `*.deleted` event carries the row as it was. `user_request.*` covers requests of every kind, however they were filed. `created` is the moment one waits for a decision; `approved` and `rejected` are the round's outcome, not each approver's turn; `cancelled` is a withdrawal, a statement left unsigned or refused, or the employee's dismissal. **A key reaches the endpoints and deliveries whose events it can read**: `user.*` needs `users:read`; `location.*`, `department.*` and `position.*` need `structure:read`; `task.*` needs `tasks:read`; `checklist.*` needs `checklists:read`; `document.*` needs `documents:read`; `payslip.*` needs `payroll:read`; `user_request.*` needs `user-requests:read`.
-- The description of `POST /files` now says: That id is what `POST /company/v3/documents/upsert` takes as `file_id` and `POST /company/v3/user-requests` takes in `file_ids`; until one of them claims it the file belongs to nothing. A key may upload under `documents:write` or under `user-requests:write`.
-- The description of `GET /user-requests` now says: `awaiting_signature` is true while the employee has yet to sign the statement the request produced: nobody can decide until they do, and it is cancelled once a week passes unsigned. **Leave requests are written here too**: `POST /company/v3/user-requests` files one, and `approve`, `reject` and `cancel` move it. Every other kind is read only.
+- Leave requests are written through the API now. `POST /user-requests` files one for an employee (`type: leave`, `user_id`, `leave_type`, `dates`) and needs `user-requests:write`, as does `POST /user-requests/{id}/cancel`. `POST /user-requests/{id}/approve` and `/reject` decide as the approver named in `approver_id`, whose turn it must be, and need the new `approvals:write` scope. All four take an `Idempotency-Key`, so a retry is answered as the first attempt was.
+- `GET /user-requests` and `GET /user-requests/{id}` answer `awaiting_signature`: true while the employee has yet to sign the statement the request produced, and nobody can decide until they do.
+- `POST /files` also takes a key holding `user-requests:write`; the file's id goes into `file_ids` when filing a request.
+- Webhooks have four new events, `user_request.created`, `user_request.approved`, `user_request.rejected` and `user_request.cancelled`, for requests of every kind however they were filed. `GET /webhooks/deliveries` filters by them, and its `events` now takes up to 35 values.
 
 ## 1.1.0
 
