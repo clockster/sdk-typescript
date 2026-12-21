@@ -2,7 +2,7 @@
 
 import { client } from './client.gen.js';
 import { type Client, type ClientMeta, formDataBodySerializer, type Options as Options2, type RequestResult, type TDataShape } from './client/index.js';
-import type { DeleteCompanyV3ChecklistsByIdData, DeleteCompanyV3ChecklistsByIdErrors, DeleteCompanyV3ChecklistsByIdResponses, DeleteCompanyV3DepartmentsByIdData, DeleteCompanyV3DepartmentsByIdErrors, DeleteCompanyV3DepartmentsByIdResponses, DeleteCompanyV3DocumentsByIdData, DeleteCompanyV3DocumentsByIdErrors, DeleteCompanyV3DocumentsByIdResponses, DeleteCompanyV3LocationsByIdData, DeleteCompanyV3LocationsByIdErrors, DeleteCompanyV3LocationsByIdResponses, DeleteCompanyV3PayrollSingleAdjustmentsByIdData, DeleteCompanyV3PayrollSingleAdjustmentsByIdErrors, DeleteCompanyV3PayrollSingleAdjustmentsByIdResponses, DeleteCompanyV3PositionsByIdData, DeleteCompanyV3PositionsByIdErrors, DeleteCompanyV3PositionsByIdResponses, DeleteCompanyV3SchedulesByIdData, DeleteCompanyV3SchedulesByIdErrors, DeleteCompanyV3SchedulesByIdResponses, DeleteCompanyV3TasksByIdData, DeleteCompanyV3TasksByIdErrors, DeleteCompanyV3TasksByIdResponses, DeleteCompanyV3UserFiltersByIdData, DeleteCompanyV3UserFiltersByIdErrors, DeleteCompanyV3UserFiltersByIdResponses, DeleteCompanyV3WebhooksByIdData, DeleteCompanyV3WebhooksByIdErrors, DeleteCompanyV3WebhooksByIdResponses, GetCompanyV3AttendanceData, GetCompanyV3AttendanceErrors, GetCompanyV3AttendanceResponses, GetCompanyV3ChecklistsByIdData, GetCompanyV3ChecklistsByIdErrors, GetCompanyV3ChecklistsByIdResponses, GetCompanyV3ChecklistsData, GetCompanyV3ChecklistsErrors, GetCompanyV3ChecklistsResponses, GetCompanyV3DepartmentsByIdData, GetCompanyV3DepartmentsByIdErrors, GetCompanyV3DepartmentsByIdResponses, GetCompanyV3DepartmentsData, GetCompanyV3DepartmentsErrors, GetCompanyV3DepartmentsResponses, GetCompanyV3DocumentsByIdData, GetCompanyV3DocumentsByIdErrors, GetCompanyV3DocumentsByIdResponses, GetCompanyV3DocumentsData, GetCompanyV3DocumentsErrors, GetCompanyV3DocumentsResponses, GetCompanyV3LocationsByIdData, GetCompanyV3LocationsByIdErrors, GetCompanyV3LocationsByIdResponses, GetCompanyV3LocationsData, GetCompanyV3LocationsErrors, GetCompanyV3LocationsResponses, GetCompanyV3MeData, GetCompanyV3MeErrors, GetCompanyV3MeResponses, GetCompanyV3PayrollPayslipsData, GetCompanyV3PayrollPayslipsErrors, GetCompanyV3PayrollPayslipsResponses, GetCompanyV3PayrollSingleAdjustmentsData, GetCompanyV3PayrollSingleAdjustmentsErrors, GetCompanyV3PayrollSingleAdjustmentsResponses, GetCompanyV3PermissionTemplatesByIdData, GetCompanyV3PermissionTemplatesByIdErrors, GetCompanyV3PermissionTemplatesByIdResponses, GetCompanyV3PermissionTemplatesData, GetCompanyV3PermissionTemplatesErrors, GetCompanyV3PermissionTemplatesResponses, GetCompanyV3PositionsByIdData, GetCompanyV3PositionsByIdErrors, GetCompanyV3PositionsByIdResponses, GetCompanyV3PositionsData, GetCompanyV3PositionsErrors, GetCompanyV3PositionsResponses, GetCompanyV3SchedulesByIdData, GetCompanyV3SchedulesByIdErrors, GetCompanyV3SchedulesByIdResponses, GetCompanyV3TasksByIdData, GetCompanyV3TasksByIdErrors, GetCompanyV3TasksByIdResponses, GetCompanyV3TasksData, GetCompanyV3TasksErrors, GetCompanyV3TasksResponses, GetCompanyV3TimesheetsData, GetCompanyV3TimesheetsErrors, GetCompanyV3TimesheetsResponses, GetCompanyV3UserFiltersByIdData, GetCompanyV3UserFiltersByIdErrors, GetCompanyV3UserFiltersByIdResponses, GetCompanyV3UserFiltersData, GetCompanyV3UserFiltersErrors, GetCompanyV3UserFiltersResponses, GetCompanyV3UserRequestsByIdData, GetCompanyV3UserRequestsByIdErrors, GetCompanyV3UserRequestsByIdResponses, GetCompanyV3UserRequestsData, GetCompanyV3UserRequestsErrors, GetCompanyV3UserRequestsResponses, GetCompanyV3UsersByIdData, GetCompanyV3UsersByIdErrors, GetCompanyV3UsersByIdResponses, GetCompanyV3UsersData, GetCompanyV3UsersErrors, GetCompanyV3UsersResponses, GetCompanyV3WebhooksByIdData, GetCompanyV3WebhooksByIdErrors, GetCompanyV3WebhooksByIdResponses, GetCompanyV3WebhooksData, GetCompanyV3WebhooksDeliveriesByIdData, GetCompanyV3WebhooksDeliveriesByIdErrors, GetCompanyV3WebhooksDeliveriesByIdResponses, GetCompanyV3WebhooksDeliveriesData, GetCompanyV3WebhooksDeliveriesErrors, GetCompanyV3WebhooksDeliveriesResponses, GetCompanyV3WebhooksErrors, GetCompanyV3WebhooksEventsData, GetCompanyV3WebhooksEventsErrors, GetCompanyV3WebhooksEventsResponses, GetCompanyV3WebhooksResponses, PostCompanyV3AttendanceData, PostCompanyV3AttendanceErrors, PostCompanyV3AttendanceResponses, PostCompanyV3ChecklistsData, PostCompanyV3ChecklistsErrors, PostCompanyV3ChecklistsResponses, PostCompanyV3DepartmentsUpsertData, PostCompanyV3DepartmentsUpsertErrors, PostCompanyV3DepartmentsUpsertResponses, PostCompanyV3DocumentsUpsertData, PostCompanyV3DocumentsUpsertErrors, PostCompanyV3DocumentsUpsertResponses, PostCompanyV3FilesData, PostCompanyV3FilesErrors, PostCompanyV3FilesResponses, PostCompanyV3LocationsUpsertData, PostCompanyV3LocationsUpsertErrors, PostCompanyV3LocationsUpsertResponses, PostCompanyV3PayrollSingleAdjustmentsData, PostCompanyV3PayrollSingleAdjustmentsErrors, PostCompanyV3PayrollSingleAdjustmentsResponses, PostCompanyV3PositionsUpsertData, PostCompanyV3PositionsUpsertErrors, PostCompanyV3PositionsUpsertResponses, PostCompanyV3SchedulesData, PostCompanyV3SchedulesErrors, PostCompanyV3SchedulesResponses, PostCompanyV3TasksUpsertData, PostCompanyV3TasksUpsertErrors, PostCompanyV3TasksUpsertResponses, PostCompanyV3UserFiltersUpsertData, PostCompanyV3UserFiltersUpsertErrors, PostCompanyV3UserFiltersUpsertResponses, PostCompanyV3UsersDismissData, PostCompanyV3UsersDismissErrors, PostCompanyV3UsersDismissResponses, PostCompanyV3UsersUpsertData, PostCompanyV3UsersUpsertErrors, PostCompanyV3UsersUpsertResponses, PostCompanyV3WebhooksByIdSecretData, PostCompanyV3WebhooksByIdSecretErrors, PostCompanyV3WebhooksByIdSecretResponses, PostCompanyV3WebhooksData, PostCompanyV3WebhooksDeliveriesByIdRedeliverData, PostCompanyV3WebhooksDeliveriesByIdRedeliverErrors, PostCompanyV3WebhooksDeliveriesByIdRedeliverResponses, PostCompanyV3WebhooksErrors, PostCompanyV3WebhooksResponses, PutCompanyV3WebhooksByIdData, PutCompanyV3WebhooksByIdErrors, PutCompanyV3WebhooksByIdResponses } from './types.gen.js';
+import type { DeleteCompanyV3ChecklistsByIdData, DeleteCompanyV3ChecklistsByIdErrors, DeleteCompanyV3ChecklistsByIdResponses, DeleteCompanyV3DepartmentsByIdData, DeleteCompanyV3DepartmentsByIdErrors, DeleteCompanyV3DepartmentsByIdResponses, DeleteCompanyV3DocumentsByIdData, DeleteCompanyV3DocumentsByIdErrors, DeleteCompanyV3DocumentsByIdResponses, DeleteCompanyV3LocationsByIdData, DeleteCompanyV3LocationsByIdErrors, DeleteCompanyV3LocationsByIdResponses, DeleteCompanyV3PayrollSingleAdjustmentsByIdData, DeleteCompanyV3PayrollSingleAdjustmentsByIdErrors, DeleteCompanyV3PayrollSingleAdjustmentsByIdResponses, DeleteCompanyV3PositionsByIdData, DeleteCompanyV3PositionsByIdErrors, DeleteCompanyV3PositionsByIdResponses, DeleteCompanyV3SchedulesByIdData, DeleteCompanyV3SchedulesByIdErrors, DeleteCompanyV3SchedulesByIdResponses, DeleteCompanyV3TasksByIdData, DeleteCompanyV3TasksByIdErrors, DeleteCompanyV3TasksByIdResponses, DeleteCompanyV3UserFiltersByIdData, DeleteCompanyV3UserFiltersByIdErrors, DeleteCompanyV3UserFiltersByIdResponses, DeleteCompanyV3WebhooksByIdData, DeleteCompanyV3WebhooksByIdErrors, DeleteCompanyV3WebhooksByIdResponses, GetCompanyV3AttendanceData, GetCompanyV3AttendanceErrors, GetCompanyV3AttendanceResponses, GetCompanyV3ChecklistsByIdData, GetCompanyV3ChecklistsByIdErrors, GetCompanyV3ChecklistsByIdResponses, GetCompanyV3ChecklistsData, GetCompanyV3ChecklistsErrors, GetCompanyV3ChecklistsResponses, GetCompanyV3DepartmentsByIdData, GetCompanyV3DepartmentsByIdErrors, GetCompanyV3DepartmentsByIdResponses, GetCompanyV3DepartmentsData, GetCompanyV3DepartmentsErrors, GetCompanyV3DepartmentsResponses, GetCompanyV3DocumentsByIdData, GetCompanyV3DocumentsByIdErrors, GetCompanyV3DocumentsByIdResponses, GetCompanyV3DocumentsData, GetCompanyV3DocumentsErrors, GetCompanyV3DocumentsResponses, GetCompanyV3LocationsByIdData, GetCompanyV3LocationsByIdErrors, GetCompanyV3LocationsByIdResponses, GetCompanyV3LocationsData, GetCompanyV3LocationsErrors, GetCompanyV3LocationsResponses, GetCompanyV3MeData, GetCompanyV3MeErrors, GetCompanyV3MeResponses, GetCompanyV3PayrollPayslipsData, GetCompanyV3PayrollPayslipsErrors, GetCompanyV3PayrollPayslipsResponses, GetCompanyV3PayrollSingleAdjustmentsData, GetCompanyV3PayrollSingleAdjustmentsErrors, GetCompanyV3PayrollSingleAdjustmentsResponses, GetCompanyV3PermissionTemplatesByIdData, GetCompanyV3PermissionTemplatesByIdErrors, GetCompanyV3PermissionTemplatesByIdResponses, GetCompanyV3PermissionTemplatesData, GetCompanyV3PermissionTemplatesErrors, GetCompanyV3PermissionTemplatesResponses, GetCompanyV3PositionsByIdData, GetCompanyV3PositionsByIdErrors, GetCompanyV3PositionsByIdResponses, GetCompanyV3PositionsData, GetCompanyV3PositionsErrors, GetCompanyV3PositionsResponses, GetCompanyV3SchedulesByIdData, GetCompanyV3SchedulesByIdErrors, GetCompanyV3SchedulesByIdResponses, GetCompanyV3TasksByIdData, GetCompanyV3TasksByIdErrors, GetCompanyV3TasksByIdResponses, GetCompanyV3TasksData, GetCompanyV3TasksErrors, GetCompanyV3TasksResponses, GetCompanyV3TimesheetsData, GetCompanyV3TimesheetsErrors, GetCompanyV3TimesheetsResponses, GetCompanyV3UserFiltersByIdData, GetCompanyV3UserFiltersByIdErrors, GetCompanyV3UserFiltersByIdResponses, GetCompanyV3UserFiltersData, GetCompanyV3UserFiltersErrors, GetCompanyV3UserFiltersResponses, GetCompanyV3UserRequestsByIdData, GetCompanyV3UserRequestsByIdErrors, GetCompanyV3UserRequestsByIdResponses, GetCompanyV3UserRequestsData, GetCompanyV3UserRequestsErrors, GetCompanyV3UserRequestsResponses, GetCompanyV3UsersByIdData, GetCompanyV3UsersByIdErrors, GetCompanyV3UsersByIdResponses, GetCompanyV3UsersData, GetCompanyV3UsersErrors, GetCompanyV3UsersResponses, GetCompanyV3WebhooksByIdData, GetCompanyV3WebhooksByIdErrors, GetCompanyV3WebhooksByIdResponses, GetCompanyV3WebhooksData, GetCompanyV3WebhooksDeliveriesByIdData, GetCompanyV3WebhooksDeliveriesByIdErrors, GetCompanyV3WebhooksDeliveriesByIdResponses, GetCompanyV3WebhooksDeliveriesData, GetCompanyV3WebhooksDeliveriesErrors, GetCompanyV3WebhooksDeliveriesResponses, GetCompanyV3WebhooksErrors, GetCompanyV3WebhooksEventsData, GetCompanyV3WebhooksEventsErrors, GetCompanyV3WebhooksEventsResponses, GetCompanyV3WebhooksResponses, PostCompanyV3AttendanceData, PostCompanyV3AttendanceErrors, PostCompanyV3AttendanceResponses, PostCompanyV3ChecklistsData, PostCompanyV3ChecklistsErrors, PostCompanyV3ChecklistsResponses, PostCompanyV3DepartmentsUpsertData, PostCompanyV3DepartmentsUpsertErrors, PostCompanyV3DepartmentsUpsertResponses, PostCompanyV3DocumentsUpsertData, PostCompanyV3DocumentsUpsertErrors, PostCompanyV3DocumentsUpsertResponses, PostCompanyV3FilesData, PostCompanyV3FilesErrors, PostCompanyV3FilesResponses, PostCompanyV3LocationsUpsertData, PostCompanyV3LocationsUpsertErrors, PostCompanyV3LocationsUpsertResponses, PostCompanyV3PayrollSingleAdjustmentsData, PostCompanyV3PayrollSingleAdjustmentsErrors, PostCompanyV3PayrollSingleAdjustmentsResponses, PostCompanyV3PositionsUpsertData, PostCompanyV3PositionsUpsertErrors, PostCompanyV3PositionsUpsertResponses, PostCompanyV3SchedulesData, PostCompanyV3SchedulesErrors, PostCompanyV3SchedulesResponses, PostCompanyV3TasksUpsertData, PostCompanyV3TasksUpsertErrors, PostCompanyV3TasksUpsertResponses, PostCompanyV3UserFiltersUpsertData, PostCompanyV3UserFiltersUpsertErrors, PostCompanyV3UserFiltersUpsertResponses, PostCompanyV3UserRequestsByIdApproveData, PostCompanyV3UserRequestsByIdApproveErrors, PostCompanyV3UserRequestsByIdApproveResponses, PostCompanyV3UserRequestsByIdCancelData, PostCompanyV3UserRequestsByIdCancelErrors, PostCompanyV3UserRequestsByIdCancelResponses, PostCompanyV3UserRequestsByIdRejectData, PostCompanyV3UserRequestsByIdRejectErrors, PostCompanyV3UserRequestsByIdRejectResponses, PostCompanyV3UserRequestsData, PostCompanyV3UserRequestsErrors, PostCompanyV3UserRequestsResponses, PostCompanyV3UsersDismissData, PostCompanyV3UsersDismissErrors, PostCompanyV3UsersDismissResponses, PostCompanyV3UsersUpsertData, PostCompanyV3UsersUpsertErrors, PostCompanyV3UsersUpsertResponses, PostCompanyV3WebhooksByIdSecretData, PostCompanyV3WebhooksByIdSecretErrors, PostCompanyV3WebhooksByIdSecretResponses, PostCompanyV3WebhooksData, PostCompanyV3WebhooksDeliveriesByIdRedeliverData, PostCompanyV3WebhooksDeliveriesByIdRedeliverErrors, PostCompanyV3WebhooksDeliveriesByIdRedeliverResponses, PostCompanyV3WebhooksErrors, PostCompanyV3WebhooksResponses, PutCompanyV3WebhooksByIdData, PutCompanyV3WebhooksByIdErrors, PutCompanyV3WebhooksByIdResponses } from './types.gen.js';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -436,7 +436,9 @@ export class Files extends HeyApiClient {
      * is not JSON.
      *
      * It answers an `id`. That id is what `POST /company/v3/documents/upsert` takes as
-     * `file_id`; until a document claims it the file belongs to nothing.
+     * `file_id` and `POST /company/v3/user-requests` takes in `file_ids`; until one of them
+     * claims it the file belongs to nothing. A key may upload under `documents:write` or under
+     * `user-requests:write`.
      *
      * Up to 10 MB. `pdf`, `doc`, `docx`, `xls`, `xlsx`, `jpg`, `jpeg`, `png` — the content is
      * checked, not just the extension. `name` is optional and defaults to the uploaded
@@ -1128,15 +1130,61 @@ export class UserRequests extends HeyApiClient {
      * that accepts requests automatically shows every approver accepted at the moment of
      * filing, or of the signature its statement waited for.
      *
-     * **Reading only.** Creating a request enters a workflow — approval routes resolve,
-     * approvers are notified, tasks are spawned — and approving one is a person's decision that
-     * a dismissal application or a sick note gives weight to.
+     * `awaiting_signature` is true while the employee has yet to sign the statement the request
+     * produced: nobody can decide until they do, and it is cancelled once a week passes unsigned.
+     *
+     * **Leave requests are written here too**: `POST /company/v3/user-requests` files one, and
+     * `approve`, `reject` and `cancel` move it. Every other kind is read only.
      */
     public list<ThrowOnError extends boolean = false>(options?: Options<GetCompanyV3UserRequestsData, ThrowOnError>): RequestResult<GetCompanyV3UserRequestsResponses, GetCompanyV3UserRequestsErrors, ThrowOnError> {
         return (options?.client ?? this.client).get<GetCompanyV3UserRequestsResponses, GetCompanyV3UserRequestsErrors, ThrowOnError>({
             security: [{ scheme: 'bearer', type: 'http' }],
             url: '/company/v3/user-requests',
             ...options
+        });
+    }
+    
+    /**
+     * File a leave request
+     *
+     * One request a call, filed as the employee would file it from the app: approvers are
+     * notified, the approval round runs, and an approved leave writes its schedule and draws
+     * on the balance as any other does.
+     *
+     * **The employee's approval route decides who takes part**, as the request form applies it:
+     * its approvers in order — the employee left out of their own round — its observers, its
+     * executors with their tasks, and whether the employee acknowledges the outcome. Where no
+     * route covers the employee, or theirs names nobody else to approve, `approver_ids` names
+     * who decides, in the order sent; each must be an admin who may manage requests and manages
+     * the employee's location and department. Route approvers win over `approver_ids`, silently.
+     *
+     * **Where the route asks for a statement**, it is produced on filing. If the route holds the
+     * approvers until the employee signs it, the request answers `awaiting_signature: true`
+     * and nobody can decide until they do. A statement naming something the employee's profile
+     * lacks, such as their position, answers `422` on `application_input`, which this call does
+     * not take: fill the profile in the web application, then file again.
+     *
+     * `dates` is stored as the apps store it: a run of consecutive days as a period, scattered
+     * ones as a list. A `partial_day` needs `start`, `end` and `timezone`, and a work schedule
+     * on its date — `422` on `dates` otherwise.
+     *
+     * The request has no author: the key files it for the employee, and its history names the
+     * key. A company that accepts requests automatically has every approver accept it at once:
+     * it answers `accepted`, or `pending` while the route's executors work on their tasks, as
+     * after a last approval.
+     *
+     * **Send an `Idempotency-Key`.** A request carries no key of yours, so a retry after a
+     * timeout files it a second time unless the header marks it as the same attempt.
+     */
+    public create<ThrowOnError extends boolean = false>(options: Options<PostCompanyV3UserRequestsData, ThrowOnError>): RequestResult<PostCompanyV3UserRequestsResponses, PostCompanyV3UserRequestsErrors, ThrowOnError> {
+        return (options.client ?? this.client).post<PostCompanyV3UserRequestsResponses, PostCompanyV3UserRequestsErrors, ThrowOnError>({
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/company/v3/user-requests',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
         });
     }
     
@@ -1150,6 +1198,76 @@ export class UserRequests extends HeyApiClient {
             security: [{ scheme: 'bearer', type: 'http' }],
             url: '/company/v3/user-requests/{id}',
             ...options
+        });
+    }
+    
+    /**
+     * Approve a request
+     *
+     * Accepts the request as the approver whose turn it is. The last approval carries it out:
+     * the leave's schedule is written and the balance drawn on, and the employee is told.
+     *
+     * **Only the approver it waits on may decide**, and only while they still may: one who was
+     * dismissed or lost the right answers `409`, `not_approvers_turn`, as does anyone else on
+     * the list. A leave request only — another kind answers `409`,
+     * `user_request_type_unsupported`. One that is closed answers `user_request_closed`, one
+     * whose statement is unsigned `user_request_awaiting_signature`, and a `partial_day` whose
+     * date the employee no longer works `no_work_schedule`.
+     *
+     * The request's history shows the approver's decision with the key named beside it.
+     * Needs `approvals:write`, which no agent connected through MCP is given.
+     */
+    public approve<ThrowOnError extends boolean = false>(options: Options<PostCompanyV3UserRequestsByIdApproveData, ThrowOnError>): RequestResult<PostCompanyV3UserRequestsByIdApproveResponses, PostCompanyV3UserRequestsByIdApproveErrors, ThrowOnError> {
+        return (options.client ?? this.client).post<PostCompanyV3UserRequestsByIdApproveResponses, PostCompanyV3UserRequestsByIdApproveErrors, ThrowOnError>({
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/company/v3/user-requests/{id}/approve',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Cancel a request
+     *
+     * Withdraws a pending leave request, as the employee may in the app, and releases a
+     * statement waiting for their signature. Its history names the key.
+     *
+     * Refused with `409` once every approver has accepted — `user_request_fully_approved`,
+     * the request is being carried out — for a request already closed,
+     * `user_request_closed`, and for another kind, `user_request_type_unsupported`.
+     */
+    public cancel<ThrowOnError extends boolean = false>(options: Options<PostCompanyV3UserRequestsByIdCancelData, ThrowOnError>): RequestResult<PostCompanyV3UserRequestsByIdCancelResponses, PostCompanyV3UserRequestsByIdCancelErrors, ThrowOnError> {
+        return (options.client ?? this.client).post<PostCompanyV3UserRequestsByIdCancelResponses, PostCompanyV3UserRequestsByIdCancelErrors, ThrowOnError>({
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/company/v3/user-requests/{id}/cancel',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Reject a request
+     *
+     * Rejects the request as the approver whose turn it is, and ends the round: nobody after
+     * them is asked. The refusals are those of approving, `no_work_schedule` aside.
+     *
+     * Needs `approvals:write`, which no agent connected through MCP is given.
+     */
+    public reject<ThrowOnError extends boolean = false>(options: Options<PostCompanyV3UserRequestsByIdRejectData, ThrowOnError>): RequestResult<PostCompanyV3UserRequestsByIdRejectResponses, PostCompanyV3UserRequestsByIdRejectErrors, ThrowOnError> {
+        return (options.client ?? this.client).post<PostCompanyV3UserRequestsByIdRejectResponses, PostCompanyV3UserRequestsByIdRejectErrors, ThrowOnError>({
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/company/v3/user-requests/{id}/reject',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
         });
     }
 }
