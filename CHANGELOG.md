@@ -14,14 +14,9 @@
 
 Reaches you whether or not you update this package.
 
-- `POST /schedules`: added the new optional request property `schedules/items/oneOf[#/components/schemas/FreeSchedule]/boundary_end`
-- `POST /schedules`: added the new optional request property `schedules/items/oneOf[#/components/schemas/WorkSchedule]/boundary_end`
-- `POST /schedules`: added the new optional request property `schedules/items/oneOf[#/components/schemas/WorkSchedule]/boundary_start`
-- `POST /schedules`: added the required property `data/items/boundary_end` to the response with the `201` status
-- `POST /schedules`: added the required property `data/items/boundary_start` to the response with the `201` status
-- `GET /schedules/{id}`: added the required property `data/boundary_end` to the response with the `200` status
-- `GET /schedules/{id}`: added the required property `data/boundary_start` to the response with the `200` status
-- The description of `POST /schedules` now says: `free` — a day with hours to make up rather than hours to keep — needs `timezone`, `start`, `end`, and takes `time_planned` and `boundary_end`. **Grace is not the same as a boundary.** Grace is how far past the start a person may arrive and still be credited from the start. A boundary is how far outside the shift a punch is collected at all: `boundary_start` before the start, up to 28800, and `boundary_end` after the end, up to 46800. Boundaries are stored to the hour, so send a multiple of 3600; V2 takes the same two in hours. Leave one out, or send `null`, and the company's own setting applies. Each schedule keeps its own, so an office and a branch can differ. A `free` day collects punches from its `start`, so it takes only `boundary_end`. The answer carries both on every schedule, but `boundary_start` has no effect on a `free` day, and neither has any on a `leave`.
+- `POST /schedules` takes `boundary_start` and `boundary_end`: how long before the start and after the end of a shift a punch still counts, in seconds, whole hours only, up to 28800 and 46800. A `free` day takes `boundary_end` alone.
+- A schedule created without them, or with `null`, takes the company's setting. Until now it always got 3 hours before and 4 after; schedules created earlier keep those values.
+- `POST /schedules` and `GET /schedules/{id}` answer both on every schedule. `boundary_start` has no effect on a `free` day, and neither has any on a `leave`.
 
 ## 1.2.0
 
