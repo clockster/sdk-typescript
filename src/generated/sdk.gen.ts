@@ -788,8 +788,8 @@ export class Schedules extends HeyApiClient {
      *
      * **`type` decides what else is required.** `work` needs `timezone` and either
      * `start`/`end` or `shifts`. `free` — a day with hours to make up rather than hours to
-     * keep — needs `timezone`, `start`, `end`, and takes `time_planned`. `leave` needs only
-     * `leave_type`.
+     * keep — needs `timezone`, `start`, `end`, and takes `time_planned` and `boundary_end`.
+     * `leave` needs only `leave_type`.
      *
      * `start` and `end` are clock times, `HH:MM:SS`, read in `timezone` — not instants, whatever
      * a generated client calls the field. `timezone` is a fixed offset, `+05:00` or `Z`.
@@ -803,9 +803,15 @@ export class Schedules extends HeyApiClient {
      * **Every span is seconds**, `break_time` and `grace_start`/`grace_end` included. Grace is
      * stored to the minute, so send a multiple of 60; the maximum is 3600.
      *
-     * **Grace is not the same as a boundary.** It is how far past the start a person may arrive
-     * and still be credited from the shift boundary. How far outside the shift a punch is
-     * collected at all is a company setting and is not on this endpoint.
+     * **Grace is not the same as a boundary.** Grace is how far past the start a person may
+     * arrive and still be credited from the start. A boundary is how far outside the shift a
+     * punch is collected at all: `boundary_start` before the start, up to 28800, and
+     * `boundary_end` after the end, up to 46800. Boundaries are stored to the hour, so send a
+     * multiple of 3600; V2 takes the same two in hours. Leave one out, or send `null`, and the
+     * company's own setting applies. Each schedule keeps its own, so an office and a branch
+     * can differ. A `free` day collects punches from its `start`, so it takes only
+     * `boundary_end`. The answer carries both on every schedule, but `boundary_start` has no
+     * effect on a `free` day, and neither has any on a `leave`.
      *
      * There is no `title` — one is generated and it means nothing to you. One schedule takes up
      * to 366 dates, 200 people and 8 shifts.

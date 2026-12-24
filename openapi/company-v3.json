@@ -196,6 +196,24 @@
             "maximum": 3600,
             "description": "How early a departure still counts as a full day, in seconds."
           },
+          "boundary_start": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 28800,
+            "description": "How long before the start a punch still belongs to the day, in seconds, whole hours only. Left out or null, the company setting applies."
+          },
+          "boundary_end": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 46800,
+            "description": "How long after the end a punch still belongs to the day, in seconds, whole hours only. Left out or null, the company setting applies."
+          },
           "shifts": {
             "type": [
               "array",
@@ -329,6 +347,15 @@
             "minimum": 0,
             "maximum": 86400,
             "description": "How long the person is expected to work that day, in seconds."
+          },
+          "boundary_end": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 46800,
+            "description": "How long after the end a punch still belongs to the day, in seconds, whole hours only. Left out or null, the company setting applies."
           }
         },
         "required": [
@@ -2617,6 +2644,12 @@
           "grace_end": {
             "type": "integer"
           },
+          "boundary_start": {
+            "type": "integer"
+          },
+          "boundary_end": {
+            "type": "integer"
+          },
           "location_id": {
             "type": [
               "integer",
@@ -2661,6 +2694,8 @@
           "break_time",
           "grace_start",
           "grace_end",
+          "boundary_start",
+          "boundary_end",
           "location_id",
           "department_id",
           "position_id",
@@ -11144,6 +11179,8 @@
                       "break_time": 0,
                       "grace_start": 900,
                       "grace_end": 300,
+                      "boundary_start": 10800,
+                      "boundary_end": 14400,
                       "location_id": 83977,
                       "department_id": 18620,
                       "position_id": 32684,
@@ -11189,6 +11226,8 @@
                       "break_time": 0,
                       "grace_start": 0,
                       "grace_end": 0,
+                      "boundary_start": 10800,
+                      "boundary_end": 14400,
                       "location_id": null,
                       "department_id": null,
                       "position_id": null,
@@ -11313,7 +11352,7 @@
             }
           }
         },
-        "description": "Up to 25 schedules in one call, each a kind of day, the days it falls on, and the people\nit is for. `type` is per item, so a rota and the absences inside it go together.\n\nThere are no repeat patterns: send the dates. If you want every Monday, say which\nMondays.\n\n**Send the rota as one call, not as twenty.** Everyone named is notified, once per call —\nso the same twenty schedules sent one at a time buzz in somebody's pocket twenty times.\n\n**This is the write to send an `Idempotency-Key` with.** A schedule carries no key of\nyours, so a retry after a timeout files the rota a second time unless the header tells us\nit is the same attempt.\n\n**Schedules carry no key you own**, so a resend duplicates rather than converges. A\n`422` means none of the batch landed and is safe to fix and send again; a timeout is\nnot — read back before retrying. The answer lists what was created, in the order sent.\n\n**`type` decides what else is required.** `work` needs `timezone` and either\n`start`/`end` or `shifts`. `free` — a day with hours to make up rather than hours to\nkeep — needs `timezone`, `start`, `end`, and takes `time_planned`. `leave` needs only\n`leave_type`.\n\n`start` and `end` are clock times, `HH:MM:SS`, read in `timezone` — not instants, whatever\na generated client calls the field. `timezone` is a fixed offset, `+05:00` or `Z`.\n\n**The answer is not an echo of the request, so read it.** A day with two or more `shifts`\ntakes its `start`, `end` and `time_planned` from them and comes back with `is_split`\ntrue. A day with exactly one shift is not a split day: the hours move onto the day itself\nand `shifts` comes back empty. `time_planned` for a worked day is always computed —\nthe hours less the break — never taken from what you sent.\n\n**Every span is seconds**, `break_time` and `grace_start`/`grace_end` included. Grace is\nstored to the minute, so send a multiple of 60; the maximum is 3600.\n\n**Grace is not the same as a boundary.** It is how far past the start a person may arrive\nand still be credited from the shift boundary. How far outside the shift a punch is\ncollected at all is a company setting and is not on this endpoint.\n\nThere is no `title` — one is generated and it means nothing to you. One schedule takes up\nto 366 dates, 200 people and 8 shifts.",
+        "description": "Up to 25 schedules in one call, each a kind of day, the days it falls on, and the people\nit is for. `type` is per item, so a rota and the absences inside it go together.\n\nThere are no repeat patterns: send the dates. If you want every Monday, say which\nMondays.\n\n**Send the rota as one call, not as twenty.** Everyone named is notified, once per call —\nso the same twenty schedules sent one at a time buzz in somebody's pocket twenty times.\n\n**This is the write to send an `Idempotency-Key` with.** A schedule carries no key of\nyours, so a retry after a timeout files the rota a second time unless the header tells us\nit is the same attempt.\n\n**Schedules carry no key you own**, so a resend duplicates rather than converges. A\n`422` means none of the batch landed and is safe to fix and send again; a timeout is\nnot — read back before retrying. The answer lists what was created, in the order sent.\n\n**`type` decides what else is required.** `work` needs `timezone` and either\n`start`/`end` or `shifts`. `free` — a day with hours to make up rather than hours to\nkeep — needs `timezone`, `start`, `end`, and takes `time_planned` and `boundary_end`.\n`leave` needs only `leave_type`.\n\n`start` and `end` are clock times, `HH:MM:SS`, read in `timezone` — not instants, whatever\na generated client calls the field. `timezone` is a fixed offset, `+05:00` or `Z`.\n\n**The answer is not an echo of the request, so read it.** A day with two or more `shifts`\ntakes its `start`, `end` and `time_planned` from them and comes back with `is_split`\ntrue. A day with exactly one shift is not a split day: the hours move onto the day itself\nand `shifts` comes back empty. `time_planned` for a worked day is always computed —\nthe hours less the break — never taken from what you sent.\n\n**Every span is seconds**, `break_time` and `grace_start`/`grace_end` included. Grace is\nstored to the minute, so send a multiple of 60; the maximum is 3600.\n\n**Grace is not the same as a boundary.** Grace is how far past the start a person may\narrive and still be credited from the start. A boundary is how far outside the shift a\npunch is collected at all: `boundary_start` before the start, up to 28800, and\n`boundary_end` after the end, up to 46800. Boundaries are stored to the hour, so send a\nmultiple of 3600; V2 takes the same two in hours. Leave one out, or send `null`, and the\ncompany's own setting applies. Each schedule keeps its own, so an office and a branch\ncan differ. A `free` day collects punches from its `start`, so it takes only\n`boundary_end`. The answer carries both on every schedule, but `boundary_start` has no\neffect on a `free` day, and neither has any on a `leave`.\n\nThere is no `title` — one is generated and it means nothing to you. One schedule takes up\nto 366 dates, 200 people and 8 shifts.",
         "requestBody": {
           "required": true,
           "content": {
@@ -11415,6 +11454,8 @@
                     "break_time": 3600,
                     "grace_start": 900,
                     "grace_end": 300,
+                    "boundary_start": 10800,
+                    "boundary_end": 14400,
                     "location_id": null,
                     "department_id": null,
                     "position_id": null,
