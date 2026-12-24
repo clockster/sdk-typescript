@@ -54,6 +54,14 @@ export type WorkSchedule = {
      */
     grace_end?: number | null;
     /**
+     * How long before the start a punch still belongs to the day, in seconds, whole hours only. Left out or null, the company setting applies.
+     */
+    boundary_start?: number | null;
+    /**
+     * How long after the end a punch still belongs to the day, in seconds, whole hours only. Left out or null, the company setting applies.
+     */
+    boundary_end?: number | null;
+    /**
      * Split the day into shifts instead of one span. Each carries its own clock times and may sit somewhere other than the day does.
      */
     shifts?: Array<{
@@ -121,6 +129,10 @@ export type FreeSchedule = {
      * How long the person is expected to work that day, in seconds.
      */
     time_planned?: number | null;
+    /**
+     * How long after the end a punch still belongs to the day, in seconds, whole hours only. Left out or null, the company setting applies.
+     */
+    boundary_end?: number | null;
 };
 
 export type LeaveSchedule = {
@@ -601,6 +613,8 @@ export type Schedule = {
     break_time: number;
     grace_start: number;
     grace_end: number;
+    boundary_start: number;
+    boundary_end: number;
     location_id: number | null;
     department_id: number | null;
     position_id: number | null;
